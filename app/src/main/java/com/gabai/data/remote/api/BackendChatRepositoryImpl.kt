@@ -3,6 +3,7 @@ package com.gabai.data.remote.api
 import android.util.Base64
 import android.util.Log
 import com.gabai.domain.model.AssessmentSource
+import com.gabai.domain.model.ChatMessage
 import com.gabai.domain.model.CrisisAssessment
 import com.gabai.domain.model.CrisisLevel
 import com.gabai.domain.model.Emotion
@@ -65,6 +66,25 @@ class BackendChatRepositoryImpl(private val apiService: ApiService) : ChatReposi
                 AssessmentSource.FALLBACK
             )
         }
+    }
+
+    // Under the same lock as sendMessage, so a reply still in flight for the
+    // old session can't overwrite the one being switched to.
+    override suspend fun resumeSession(sessionId: String): List<ChatMessage> = sendLock.withLock {
+        val detail = apiService.getChatSessionDetail(sessionId)
+        this.sessionId = detail.id
+        detail.messages.map { message ->
+            ChatMessage(
+                id = message.id,
+                text = message.text,
+                isUser = message.sender == "USER",
+                crisisLevel = runCatching { CrisisLevel.valueOf(message.crisisLevel) }.getOrDefault(CrisisLevel.NONE)
+            )
+        }
+    }
+
+    override suspend fun startNewSession() = sendLock.withLock {
+        sessionId = null
     }
 
     override suspend fun recentEmotions(): List<Emotion> =

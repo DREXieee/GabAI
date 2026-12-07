@@ -69,6 +69,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.activity.compose.BackHandler
+import androidx.lifecycle.SavedStateHandle
+import com.gabai.presentation.navigation.RESUME_SESSION_KEY
 
 // Auto-stop tuning for the mic button's silence detection -- a panic-attack
 // user shouldn't have to remember to tap stop. getMaxAmplitude()'s scale
@@ -87,6 +89,9 @@ private enum class SpeechPlaybackState { IDLE, PLAYING, PAUSED }
 @Composable
 fun ChatbotScreen(
     navController: NavController? = null,
+    // This screen's back-stack state, where History leaves a session to resume
+    // (see openChatSession in NavGraph.kt).
+    savedStateHandle: SavedStateHandle? = null,
     viewModel: ChatViewModel = run {
         val context = LocalContext.current
         viewModel(
@@ -104,6 +109,9 @@ fun ChatbotScreen(
     val sessionId by viewModel.sessionId.collectAsState()
     val isTranscribing by viewModel.isTranscribing.collectAsState()
     val voiceError by viewModel.voiceError.collectAsState()
+    val speechLoadingId by viewModel.speechLoadingId.collectAsState()
+    val isLoadingSession by viewModel.isLoadingSession.collectAsState()
+    val sessionError by viewModel.sessionError.collectAsState()
     val listState = rememberLazyListState()
     var showHotlines by rememberSaveable { mutableStateOf(false) }
 
@@ -193,39 +201,57 @@ fun ChatbotScreen(
     ) { granted -> if (granted) startRecording() }
 
     var speechPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var playingMessageId by remember { mutableStateOf<String?>(null) }
     var speechPlaybackState by remember { mutableStateOf(SpeechPlaybackState.IDLE) }
 
-    fun toggleSpeechPlayback() {
-        val player = speechPlayer ?: return
-        if (player.isPlaying) {
-            player.pause()
-            speechPlaybackState = SpeechPlaybackState.PAUSED
+    fun stopSpeech() {
+        speechPlayer?.release()
+        speechPlayer = null
+        playingMessageId = null
+        speechPlaybackState = SpeechPlaybackState.IDLE
+    }
+
+    // A reply's Listen button: starts that reply, or pauses/resumes it if it
+    // is the one already playing.
+    fun onListen(message: ChatMessage) {
+        val player = speechPlayer
+        if (player != null && playingMessageId == message.id) {
+            if (player.isPlaying) {
+                player.pause()
+                speechPlaybackState = SpeechPlaybackState.PAUSED
+            } else {
+                player.start()
+                speechPlaybackState = SpeechPlaybackState.PLAYING
+            }
         } else {
-            player.start()
-            speechPlaybackState = SpeechPlaybackState.PLAYING
+            viewModel.listen(message)
         }
     }
 
-    // Plays each assistant reply's synthesized speech as it arrives -- a
-    // SharedFlow (not StateFlow) so a config change doesn't replay the last clip.
+    // Plays a reply's speech once its audio arrives -- a SharedFlow (not
+    // StateFlow) so a config change doesn't replay the last clip.
     LaunchedEffect(Unit) {
-        viewModel.speechEvents.collect { audioBytes ->
+        viewModel.speechEvents.collect { clip ->
             try {
                 // Only one reply plays at a time -- a new one interrupts whatever's still going.
-                speechPlayer?.release()
+                stopSpeech()
                 val file = File.createTempFile("gabai-tts", ".mp3", context.cacheDir)
-                file.writeBytes(audioBytes)
+                file.writeBytes(clip.audio)
                 val player = MediaPlayer()
                 player.setDataSource(file.absolutePath)
                 player.setOnCompletionListener {
                     it.release()
                     file.delete()
-                    speechPlayer = null
-                    speechPlaybackState = SpeechPlaybackState.IDLE
+                    if (speechPlayer === it) {
+                        speechPlayer = null
+                        playingMessageId = null
+                        speechPlaybackState = SpeechPlaybackState.IDLE
+                    }
                 }
                 player.prepare()
                 player.start()
                 speechPlayer = player
+                playingMessageId = clip.messageId
                 speechPlaybackState = SpeechPlaybackState.PLAYING
             } catch (e: Exception) {
                 // Silent -- read-aloud is a best-effort convenience layer.
@@ -235,6 +261,21 @@ fun ChatbotScreen(
 
     DisposableEffect(Unit) {
         onDispose { speechPlayer?.release() }
+    }
+
+    // New chat or a resumed one: stop reading a reply that's no longer on screen.
+    LaunchedEffect(messages.size) {
+        if (playingMessageId != null && messages.none { it.id == playingMessageId }) stopSpeech()
+    }
+
+    // History hands over a session to pick back up.
+    LaunchedEffect(savedStateHandle) {
+        savedStateHandle?.getStateFlow<String?>(RESUME_SESSION_KEY, null)?.collect { id ->
+            if (id != null) {
+                viewModel.resumeSession(id)
+                savedStateHandle[RESUME_SESSION_KEY] = null
+            }
+        }
     }
 
     // "Suggested for you" goes under the latest GabAI reply only, so earlier
@@ -301,10 +342,28 @@ fun ChatbotScreen(
                         )
                     }
                 },
+                actions = {
+                    if (sessionId != null) {
+                        IconButton(
+                            onClick = {
+                                stopSpeech()
+                                messageText = ""
+                                viewModel.startNewChat()
+                            },
+                            enabled = !isTyping
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_lucide_square_pen),
+                                contentDescription = "New chat"
+                            )
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
                 )
             )
         }
@@ -330,13 +389,25 @@ fun ChatbotScreen(
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXS)
             ) {
                 items(messages, key = { it.id }) { message ->
-                    ChatBubble(
-                        message = message,
+                    Column(
                         modifier = Modifier.animateItem(
                             fadeInSpec = tween(300),
                             placementSpec = tween(300)
                         )
-                    )
+                    ) {
+                        ChatBubble(message = message)
+                        if (!message.isUser) {
+                            ListenButton(
+                                state = when {
+                                    speechLoadingId == message.id -> ListenState.LOADING
+                                    playingMessageId != message.id -> ListenState.IDLE
+                                    speechPlaybackState == SpeechPlaybackState.PLAYING -> ListenState.PLAYING
+                                    else -> ListenState.PAUSED
+                                },
+                                onClick = { onListen(message) }
+                            )
+                        }
+                    }
                 }
                 if (suggestedEmotion != null && latestMessage != null) {
                     item(key = "suggestion-${latestMessage.id}") {
@@ -431,6 +502,23 @@ fun ChatbotScreen(
                 }
             }
 
+            if (isLoadingSession) {
+                Text(
+                    text = "Opening conversation…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = Dimens.SpaceXXS)
+                )
+            }
+            sessionError?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = Dimens.SpaceXXS)
+                )
+            }
+
             if (isTranscribing) {
                 Text(
                     text = "Listening…",
@@ -446,32 +534,6 @@ fun ChatbotScreen(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(bottom = Dimens.SpaceXXS)
                 )
-            }
-
-            if (speechPlaybackState != SpeechPlaybackState.IDLE) {
-                TextButton(
-                    onClick = { toggleSpeechPlayback() },
-                    contentPadding = PaddingValues(horizontal = Dimens.SpaceS, vertical = Dimens.SpaceXXS)
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (speechPlaybackState == SpeechPlaybackState.PLAYING)
-                            R.drawable.ic_lucide_pause
-                        else
-                            R.drawable.ic_lucide_play
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier.size(Dimens.SpaceM)
-                    )
-                    Text(
-                        text = if (speechPlaybackState == SpeechPlaybackState.PLAYING)
-                            "Pause voice reply"
-                        else
-                            "Resume voice reply",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = Dimens.SpaceXXS)
-                    )
-                }
             }
 
             // Input Field
@@ -572,7 +634,48 @@ fun ChatbotScreen(
     }
 }
 
-// Not private -- reused read-only by ChatTranscriptScreen for History's chat tap-through.
+private enum class ListenState { IDLE, LOADING, PLAYING, PAUSED }
+
+// Under each GabAI reply: reads that reply aloud, then pauses/resumes it.
+@Composable
+private fun ListenButton(state: ListenState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(
+        onClick = onClick,
+        enabled = state != ListenState.LOADING,
+        contentPadding = PaddingValues(horizontal = Dimens.SpaceS, vertical = Dimens.SpaceXXS),
+        modifier = modifier
+    ) {
+        if (state == ListenState.LOADING) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(Dimens.SpaceM),
+                strokeWidth = Dimens.SpaceXXS / 2
+            )
+        } else {
+            Icon(
+                painter = painterResource(
+                    when (state) {
+                        ListenState.PLAYING -> R.drawable.ic_lucide_pause
+                        ListenState.PAUSED -> R.drawable.ic_lucide_play
+                        else -> R.drawable.ic_lucide_volume_2
+                    }
+                ),
+                contentDescription = null,
+                modifier = Modifier.size(Dimens.SpaceM)
+            )
+        }
+        Text(
+            text = when (state) {
+                ListenState.IDLE -> "Listen"
+                ListenState.LOADING -> "Loading…"
+                ListenState.PLAYING -> "Pause"
+                ListenState.PAUSED -> "Resume"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = Dimens.SpaceXXS)
+        )
+    }
+}
+
 @Composable
 fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier) {
     val windowWidthSize = rememberWindowWidthSize()
