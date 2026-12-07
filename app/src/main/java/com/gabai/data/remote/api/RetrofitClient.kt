@@ -40,8 +40,12 @@ object RetrofitClient {
             chain.proceed(request)
         }
 
+        // Method, URL, status and timing only -- never bodies or headers. The
+        // APKs people install are debug builds, and BODY wrote passwords,
+        // access/refresh tokens and chat messages to the system log.
         val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
+            redactHeader("Authorization")
         }
 
         // A plain client/service with no auth interceptor or authenticator of its
