@@ -2,6 +2,7 @@ package com.gabai.data.remote.api
 
 import android.util.Base64
 import android.util.Log
+import com.gabai.BuildConfig
 import com.gabai.domain.model.AssessmentSource
 import com.gabai.domain.model.ChatMessage
 import com.gabai.domain.model.CrisisAssessment
@@ -95,7 +96,8 @@ class BackendChatRepositoryImpl(private val apiService: ApiService) : ChatReposi
         return apiService.transcribeVoice(TranscribeVoiceRequest(audioBase64, mimeType)).text
     }
 
-    override suspend fun synthesizeSpeech(text: String): ByteArray {
-        return apiService.synthesizeSpeech(SynthesizeSpeechRequest(text)).bytes()
+    override suspend fun speechUrl(text: String): String {
+        val path = apiService.createSpeechLink(SynthesizeSpeechRequest(text)).url
+        return BuildConfig.API_BASE_URL.trimEnd('/') + path
     }
 }

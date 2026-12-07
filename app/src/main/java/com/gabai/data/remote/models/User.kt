@@ -89,3 +89,8 @@ data class TranscribeVoiceResponse(
 data class SynthesizeSpeechRequest(
     val text: String
 )
+
+// A path like "/api/voice/stream/<token>", relative to API_BASE_URL.
+data class SpeechLinkResponse(
+    val url: String
+)

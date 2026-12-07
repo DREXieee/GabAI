@@ -24,19 +24,18 @@ import com.gabai.data.remote.models.RefreshRequest
 import com.gabai.data.remote.models.RegisterRequest
 import com.gabai.data.remote.models.SubmitPreEvaluationRequest
 import com.gabai.data.remote.models.SubmitPreEvaluationResponse
+import com.gabai.data.remote.models.SpeechLinkResponse
 import com.gabai.data.remote.models.SynthesizeSpeechRequest
 import com.gabai.data.remote.models.TranscribeVoiceRequest
 import com.gabai.data.remote.models.TranscribeVoiceResponse
 import com.gabai.data.remote.models.UpdateLocationRequest
 import com.gabai.data.remote.models.UpdateLocationResponse
-import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
-import retrofit2.http.Streaming
 
 interface ApiService {
     @POST("api/auth/register")
@@ -75,9 +74,8 @@ interface ApiService {
     @POST("api/voice/transcribe")
     suspend fun transcribeVoice(@Body request: TranscribeVoiceRequest): TranscribeVoiceResponse
 
-    @Streaming
-    @POST("api/voice/speak")
-    suspend fun synthesizeSpeech(@Body request: SynthesizeSpeechRequest): ResponseBody
+    @POST("api/voice/speak/link")
+    suspend fun createSpeechLink(@Body request: SynthesizeSpeechRequest): SpeechLinkResponse
 
     @POST("api/escalations")
     suspend fun createEscalation(@Body request: CreateEscalationRequest): EscalationStatusDto
