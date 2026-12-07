@@ -16,5 +16,7 @@ interface ChatRepository {
     // Emotions tagged in the patient's recent messages, most frequent first.
     suspend fun recentEmotions(): List<Emotion>
     suspend fun transcribeAudio(audioBytes: ByteArray, mimeType: String): String
-    suspend fun synthesizeSpeech(text: String): ByteArray
+    // A short-lived link to the text's speech, which a player can start
+    // playing while it's still arriving (no auth header needed).
+    suspend fun speechUrl(text: String): String
 }

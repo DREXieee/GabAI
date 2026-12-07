@@ -2,6 +2,7 @@ package com.gabai.presentation.ui.chatbot
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
@@ -83,7 +84,7 @@ private const val SPEECH_GRACE_MS = 800L
 private const val MAX_RECORDING_MS = 60_000L
 private const val AMPLITUDE_POLL_INTERVAL_MS = 150L
 
-private enum class SpeechPlaybackState { IDLE, PLAYING, PAUSED }
+private enum class SpeechPlaybackState { IDLE, PREPARING, PLAYING, PAUSED }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -216,6 +217,7 @@ fun ChatbotScreen(
     fun onListen(message: ChatMessage) {
         val player = speechPlayer
         if (player != null && playingMessageId == message.id) {
+            if (speechPlaybackState == SpeechPlaybackState.PREPARING) return
             if (player.isPlaying) {
                 player.pause()
                 speechPlaybackState = SpeechPlaybackState.PAUSED
@@ -228,33 +230,42 @@ fun ChatbotScreen(
         }
     }
 
-    // Plays a reply's speech once its audio arrives -- a SharedFlow (not
-    // StateFlow) so a config change doesn't replay the last clip.
+    // Plays a reply's speech from its link -- streamed, so it starts as soon
+    // as the first audio arrives rather than after the whole clip. A
+    // SharedFlow (not StateFlow) so a config change doesn't replay the last one.
     LaunchedEffect(Unit) {
         viewModel.speechEvents.collect { clip ->
+            // Only one reply plays at a time -- a new one interrupts whatever's still going.
+            stopSpeech()
+            val player = MediaPlayer()
             try {
-                // Only one reply plays at a time -- a new one interrupts whatever's still going.
-                stopSpeech()
-                val file = File.createTempFile("gabai-tts", ".mp3", context.cacheDir)
-                file.writeBytes(clip.audio)
-                val player = MediaPlayer()
-                player.setDataSource(file.absolutePath)
-                player.setOnCompletionListener {
-                    it.release()
-                    file.delete()
+                player.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                player.setDataSource(clip.url)
+                player.setOnPreparedListener {
                     if (speechPlayer === it) {
-                        speechPlayer = null
-                        playingMessageId = null
-                        speechPlaybackState = SpeechPlaybackState.IDLE
+                        it.start()
+                        speechPlaybackState = SpeechPlaybackState.PLAYING
                     }
                 }
-                player.prepare()
-                player.start()
+                player.setOnCompletionListener {
+                    if (speechPlayer === it) stopSpeech() else it.release()
+                }
+                player.setOnErrorListener { mp, _, _ ->
+                    if (speechPlayer === mp) stopSpeech() else mp.release()
+                    true
+                }
                 speechPlayer = player
                 playingMessageId = clip.messageId
-                speechPlaybackState = SpeechPlaybackState.PLAYING
+                speechPlaybackState = SpeechPlaybackState.PREPARING
+                player.prepareAsync()
             } catch (e: Exception) {
                 // Silent -- read-aloud is a best-effort convenience layer.
+                if (speechPlayer === player) stopSpeech() else player.release()
             }
         }
     }
@@ -401,6 +412,7 @@ fun ChatbotScreen(
                                 state = when {
                                     speechLoadingId == message.id -> ListenState.LOADING
                                     playingMessageId != message.id -> ListenState.IDLE
+                                    speechPlaybackState == SpeechPlaybackState.PREPARING -> ListenState.LOADING
                                     speechPlaybackState == SpeechPlaybackState.PLAYING -> ListenState.PLAYING
                                     else -> ListenState.PAUSED
                                 },

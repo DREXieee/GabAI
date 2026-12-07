@@ -57,7 +57,7 @@ class ChatViewModel(
     private val _speechEvents = MutableSharedFlow<SpeechClip>(extraBufferCapacity = 1)
     val speechEvents: SharedFlow<SpeechClip> = _speechEvents.asSharedFlow()
 
-    // The reply whose Listen button is fetching its audio, if any.
+    // The reply whose Listen button is fetching its audio link, if any.
     private val _speechLoadingId = MutableStateFlow<String?>(null)
     val speechLoadingId: StateFlow<String?> = _speechLoadingId.asStateFlow()
 
@@ -136,7 +136,7 @@ class ChatViewModel(
         _voiceError.value = null
         viewModelScope.launch {
             try {
-                _speechEvents.emit(SpeechClip(message.id, chatRepository.synthesizeSpeech(message.text)))
+                _speechEvents.emit(SpeechClip(message.id, chatRepository.speechUrl(message.text)))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -217,7 +217,7 @@ class ChatViewModel(
     }
 }
 
-data class SpeechClip(val messageId: String, val audio: ByteArray)
+data class SpeechClip(val messageId: String, val url: String)
 
 private val WELCOME_MESSAGE = ChatMessage(
     id = "welcome",
