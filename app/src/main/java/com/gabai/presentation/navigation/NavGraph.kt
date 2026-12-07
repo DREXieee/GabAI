@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -41,7 +42,6 @@ import com.gabai.presentation.ui.consultation.ConsultationDetailScreen
 import com.gabai.presentation.ui.consultation.ConsultationListScreen
 import com.gabai.presentation.ui.dashboard.DashboardScreen
 import com.gabai.presentation.ui.escalation.EscalationScreen
-import com.gabai.presentation.ui.history.ChatTranscriptScreen
 import com.gabai.presentation.ui.history.HistoryScreen
 import com.gabai.presentation.ui.preevaluation.PreEvaluationScreen
 import com.gabai.presentation.ui.settings.SettingsScreen
@@ -77,7 +77,6 @@ object Routes {
     const val CONSULTATION_BOOKING = "consultation_booking"
     const val CONSULTATION_DETAIL = "consultation_detail"
     const val HISTORY = "history"
-    const val CHAT_TRANSCRIPT = "chat_transcript"
     const val NEAREST_CLINICS = "nearest_clinics"
 
     // escalationId/sessionId are server-issued, so they must be optional query
@@ -90,7 +89,6 @@ object Routes {
 
     const val WELLNESS_DETAIL_ROUTE = "$WELLNESS_DETAIL/{$ARG_WELLNESS_ITEM_ID}"
     const val CONSULTATION_DETAIL_ROUTE = "$CONSULTATION_DETAIL/{$ARG_CONSULTATION_ID}"
-    const val CHAT_TRANSCRIPT_ROUTE = "$CHAT_TRANSCRIPT/{$ARG_SESSION_ID}"
 
     fun escalationRoute(crisisLevel: CrisisLevel, escalationId: String?, sessionId: String?): String {
         val base = "$ESCALATION/${crisisLevel.name}"
@@ -107,8 +105,23 @@ object Routes {
     fun wellnessDetailRoute(itemId: String): String = "$WELLNESS_DETAIL/${Uri.encode(itemId)}"
 
     fun consultationDetailRoute(consultationId: String): String = "$CONSULTATION_DETAIL/${Uri.encode(consultationId)}"
+}
 
-    fun chatTranscriptRoute(sessionId: String): String = "$CHAT_TRANSCRIPT/${Uri.encode(sessionId)}"
+// Where History leaves a chat session for ChatbotScreen to pick back up.
+const val RESUME_SESSION_KEY = "resumeSessionId"
+
+// Opens a past conversation in the chat, ready to continue. The chat is the
+// root screen, so it is normally already underneath: return to it (keeping
+// one chat screen, not stacking a second) and hand it the session.
+fun NavController.openChatSession(sessionId: String) {
+    val chat = runCatching { getBackStackEntry(Routes.CHATBOT) }.getOrNull()
+    if (chat != null) {
+        chat.savedStateHandle[RESUME_SESSION_KEY] = sessionId
+        popBackStack(Routes.CHATBOT, inclusive = false)
+    } else {
+        navigate(Routes.CHATBOT)
+        currentBackStackEntry?.savedStateHandle?.set(RESUME_SESSION_KEY, sessionId)
+    }
 }
 
 private val MotionEasing = FastOutSlowInEasing
@@ -243,8 +256,8 @@ fun GabAINavGraph(
         }
 
         // Chatbot screen
-        composable(Routes.CHATBOT) {
-            ChatbotScreen(navController = navController)
+        composable(Routes.CHATBOT) { backStackEntry ->
+            ChatbotScreen(navController = navController, savedStateHandle = backStackEntry.savedStateHandle)
         }
 
         // Escalation screen
@@ -308,14 +321,6 @@ fun GabAINavGraph(
         // History screens
         composable(Routes.HISTORY) {
             HistoryScreen(navController = navController)
-        }
-
-        composable(
-            route = Routes.CHAT_TRANSCRIPT_ROUTE,
-            arguments = listOf(navArgument(ARG_SESSION_ID) { type = NavType.StringType })
-        ) { backStackEntry ->
-            val sessionId = backStackEntry.arguments?.getString(ARG_SESSION_ID).orEmpty()
-            ChatTranscriptScreen(sessionId = sessionId, navController = navController)
         }
 
         // Nearest Clinics screen

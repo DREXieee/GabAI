@@ -36,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.gabai.domain.model.HistoryItem
 import com.gabai.presentation.navigation.Routes
+import com.gabai.presentation.navigation.openChatSession
 import com.gabai.presentation.theme.Dimens
 import com.gabai.presentation.theme.GabAIShapes
 import com.gabai.presentation.theme.LocalGabAIAccents
@@ -115,7 +116,7 @@ fun HistoryScreen(navController: NavController? = null) {
                             onClick = {
                                 when (historyItem) {
                                     is HistoryItem.ChatSessionItem ->
-                                        navController?.navigate(Routes.chatTranscriptRoute(historyItem.chatSessionId))
+                                        navController?.openChatSession(historyItem.chatSessionId)
 
                                     is HistoryItem.EscalationItem ->
                                         navController?.navigate(

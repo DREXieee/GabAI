@@ -21,13 +21,7 @@ class ChatViewModel(
     private val chatRepository: ChatRepository
 ) : ViewModel() {
 
-    private val _messages = mutableStateListOf(
-        ChatMessage(
-            id = "welcome",
-            text = "Hello! I'm GabAI, your mental wellness assistant. How are you feeling today?",
-            isUser = false
-        )
-    )
+    private val _messages = mutableStateListOf(WELCOME_MESSAGE)
     val messages: List<ChatMessage> get() = _messages
 
     private val _crisisLevel = MutableStateFlow(CrisisLevel.NONE)
@@ -60,8 +54,26 @@ class ChatViewModel(
     // One-shot events rather than a StateFlow -- a StateFlow would replay the
     // last clip and re-trigger playback on every collector restart (e.g. a
     // config change), which a SharedFlow with no replay avoids.
-    private val _speechEvents = MutableSharedFlow<ByteArray>(extraBufferCapacity = 1)
-    val speechEvents: SharedFlow<ByteArray> = _speechEvents.asSharedFlow()
+    private val _speechEvents = MutableSharedFlow<SpeechClip>(extraBufferCapacity = 1)
+    val speechEvents: SharedFlow<SpeechClip> = _speechEvents.asSharedFlow()
+
+    // The reply whose Listen button is fetching its audio, if any.
+    private val _speechLoadingId = MutableStateFlow<String?>(null)
+    val speechLoadingId: StateFlow<String?> = _speechLoadingId.asStateFlow()
+
+    private val _isLoadingSession = MutableStateFlow(false)
+    val isLoadingSession: StateFlow<Boolean> = _isLoadingSession.asStateFlow()
+
+    private val _sessionError = MutableStateFlow<String?>(null)
+    val sessionError: StateFlow<String?> = _sessionError.asStateFlow()
+
+    // Bumped whenever the conversation is swapped out (New chat or resuming
+    // one from History), so a reply still in flight for the old one is dropped
+    // instead of landing in the new one.
+    private var conversation = 0
+
+    // The latest History tap wins if several are still loading.
+    private var resumeRequest = 0
 
     fun sendMessage(text: String) {
         if (text.isBlank()) return
@@ -78,9 +90,11 @@ class ChatViewModel(
             raiseCrisisLevel(it.crisisLevel)
         }
 
+        val sentIn = conversation
         viewModelScope.launch {
             if (localAssessment == null) _isTyping.value = ++awaitingReplies > 0
             val assessment = chatRepository.sendMessage(text)
+            if (sentIn != conversation) return@launch
             if (localAssessment == null) _isTyping.value = --awaitingReplies > 0
 
             // The backend runs the same keyword check and returns this same
@@ -103,7 +117,6 @@ class ChatViewModel(
                 emotion = assessment.emotion
             )
         )
-        speak(assessment.replyText)
     }
 
     // Crisis level only escalates for the rest of this session - never silently
@@ -114,20 +127,72 @@ class ChatViewModel(
         }
     }
 
-    // Read aloud automatically -- for a patient too shaken to read the
-    // screen, hearing the response matters as much as being able to speak
-    // the message in. Best-effort: a TTS failure must never surface as an
-    // error on top of an already-successful text reply.
-    private fun speak(text: String) {
+    // Reads one reply aloud when its Listen button is tapped. Not automatic:
+    // replies used to play as soon as they arrived, which surprised people
+    // reading in public or with others around.
+    fun listen(message: ChatMessage) {
+        if (_speechLoadingId.value == message.id) return
+        _speechLoadingId.value = message.id
+        _voiceError.value = null
         viewModelScope.launch {
             try {
-                _speechEvents.emit(chatRepository.synthesizeSpeech(text))
+                _speechEvents.emit(SpeechClip(message.id, chatRepository.synthesizeSpeech(message.text)))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Silent by design -- see comment above.
+                _voiceError.value = "Couldn't play this reply. Please try again."
+            } finally {
+                if (_speechLoadingId.value == message.id) _speechLoadingId.value = null
             }
         }
+    }
+
+    // Picks a past conversation back up from History: its messages are shown
+    // and the next message continues the same session.
+    fun resumeSession(sessionId: String) {
+        if (sessionId == _sessionId.value) return
+        val resumeIn = ++resumeRequest
+        _isLoadingSession.value = true
+        _sessionError.value = null
+        viewModelScope.launch {
+            try {
+                val history = chatRepository.resumeSession(sessionId)
+                if (resumeIn != resumeRequest) return@launch
+                conversation++
+                resetConversation()
+                _messages.addAll(history)
+                _sessionId.value = sessionId
+                // The crisis banner comes back at the most serious level this
+                // conversation reached, same as if it had never been left.
+                history.maxByOrNull { it.crisisLevel.ordinal }?.let { raiseCrisisLevel(it.crisisLevel) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (resumeIn == resumeRequest) _sessionError.value = "Couldn't open that conversation. Please try again."
+            } finally {
+                if (resumeIn == resumeRequest) _isLoadingSession.value = false
+            }
+        }
+    }
+
+    fun startNewChat() {
+        conversation++
+        resumeRequest++
+        resetConversation()
+        _isLoadingSession.value = false
+        _sessionError.value = null
+        viewModelScope.launch { chatRepository.startNewSession() }
+    }
+
+    private fun resetConversation() {
+        _messages.clear()
+        _messages.add(WELCOME_MESSAGE)
+        _sessionId.value = null
+        _escalationId.value = null
+        _crisisLevel.value = CrisisLevel.NONE
+        _voiceError.value = null
+        awaitingReplies = 0
+        _isTyping.value = false
     }
 
     // Push-to-talk voice input: the caller (ChatbotScreen) owns the actual
@@ -151,6 +216,14 @@ class ChatViewModel(
         }
     }
 }
+
+data class SpeechClip(val messageId: String, val audio: ByteArray)
+
+private val WELCOME_MESSAGE = ChatMessage(
+    id = "welcome",
+    text = "Hello! I'm GabAI, your mental wellness assistant. How are you feeling today?",
+    isUser = false
+)
 
 class ChatViewModelFactory(
     private val chatRepository: ChatRepository
