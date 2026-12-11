@@ -30,18 +30,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.gabai.presentation.theme.Dimens
 
-// Cross-referenced 2026-07-27 against the official In Touch site (in-touch.org),
-// WHO's coverage of the DOH-run Hopeline project, and NCMH-listing aggregators
-// (findahelpline.com, mentalhealthph.org) -- all converged on these numbers.
-// This is desk research, not a live call to each line; do a phone spot-check
-// before relying on this for real users, and recheck periodically since crisis
-// lines do change numbers/carriers over time.
+// Only GabAI's partner organizations, SpeakUp and MindSight (2026-12-11).
+// Numbers come from each organization's Facebook page, as given by the team;
+// SpeakUp's also match PNA's 2020 report on Ilocos Norte's "Speak Up, I'm
+// Here" helpline. Spot-check them by phone and recheck periodically, since
+// crisis lines do change numbers over time. gabai-web's SafetyResources.tsx
+// and the backend's reply-schema.ts list the same numbers -- change all three
+// together.
 private class Hotline(val name: String, val numbers: List<String>)
 
 private val HOTLINES = listOf(
-    Hotline("NCMH Crisis Hotline", listOf("1553", "0917-899-8727", "0966-351-4518", "0919-057-1553")),
-    Hotline("Hopeline PH (DOH)", listOf("(02) 8804-4673", "0917-558-4673", "0918-873-4673")),
-    Hotline("In Touch Crisis Line", listOf("(02) 8893-7603", "0917-800-1123"))
+    // Smart/TNT/Sun, then Globe/TM.
+    Hotline("SpeakUp", listOf("0921-952-9236", "0966-461-0706")),
+    Hotline("MindSight", listOf("0916-437-8048"))
 )
 
 // ACTION_DIAL, not ACTION_CALL: it opens the phone app with the number already
