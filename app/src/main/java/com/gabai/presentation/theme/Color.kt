@@ -2,80 +2,91 @@ package com.gabai.presentation.theme
 
 import androidx.compose.ui.graphics.Color
 
-// GabAI Brand Colors -- warm coral/cream palette inspired by the "MeditationApp"
-// reference mockup (inspiration.jpg). CrisisRed is a deliberately separate,
-// unchanged semantic color for SEVERE escalation badges, error states, and the
-// Emergency Support banner -- it must never be swapped for a decorative accent,
-// so urgency signaling stays distinct from the softer brand palette.
-val Coral = Color(0xFFED9455)
-val CoralDark = Color(0xFFD97D3D)
-val Gold = Color(0xFFF4B740)
-val Ink = Color(0xFF2B2F55)
-val MutedGray = Color(0xFF8B8FA3)
-
-val AccentGreen = Color(0xFF3CB878)
-val AccentIndigo = Color(0xFF5C6EDB)
-val AccentPink = Color(0xFFF0568C)
-val AccentAmber = Coral
+// GabAI Brand Colors -- sampled straight from the logo (logo_gabai.png): the
+// speech-bubble gradient runs Periwinkle -> Ocean -> Teal -> Mint, and the
+// robot's face is Navy. gabai-web and gabai-console use the same values in
+// their globals.css, so change all three together.
+//
+// CrisisRed is a deliberately separate, unchanged semantic color for SEVERE
+// escalation badges, error states, and the Emergency Support banner -- it must
+// never be swapped for a decorative accent, so urgency signaling stays distinct
+// from the brand palette. WarningAmber is likewise semantic ("pending", "needs
+// attention") and never a brand color.
+val Periwinkle = Color(0xFF5E7EC6)
+val Ocean = Color(0xFF3899BC)
+val Teal = Color(0xFF13B0AE)
+val Mint = Color(0xFF7AC3A2)
+val Navy = Color(0xFF212F4A)
 
 val CrisisRed = Color(0xFFEF4444)
+val WarningAmber = Color(0xFFF4B740)
+
+// Solid fills for the dashboard/wellness/history tiles, which carry white
+// icons and text. Each is a deepened logo color that keeps >= 4.5:1 against
+// white, and they work unchanged on both the light and dark backgrounds.
+val TileTeal = Color(0xFF0B7A78)
+val TilePeriwinkle = Color(0xFF4A68B0)
+val TileMint = Color(0xFF2F7F62)
+val TileOcean = Color(0xFF26759A)
 
 // Light Theme Colors
-val LightPrimary = Coral
-val LightOnPrimary = Color.White
-val LightPrimaryContainer = Color(0xFFFCE3CC)
-val LightOnPrimaryContainer = CoralDark
+// Primary is the logo teal itself; white text on it is too faint (2.7:1), so
+// content on primary is Navy (5.0:1), matching the logo's navy-on-teal.
+val LightPrimary = Teal
+val LightOnPrimary = Navy
+val LightPrimaryContainer = Color(0xFFD3F1EF)
+val LightOnPrimaryContainer = Color(0xFF0B4F4E)
 
-val LightSecondary = AccentIndigo
+val LightSecondary = Color(0xFF4A68B0)
 val LightOnSecondary = Color.White
-val LightSecondaryContainer = Color(0xFFE1E4FA)
-val LightOnSecondaryContainer = Color(0xFF32398F)
+val LightSecondaryContainer = Color(0xFFE1E8F7)
+val LightOnSecondaryContainer = Color(0xFF23366B)
 
-val LightTertiary = AccentGreen
-val LightOnTertiary = Color.White
-val LightTertiaryContainer = Color(0xFFD7F2E3)
-val LightOnTertiaryContainer = Color(0xFF1D6B45)
+val LightTertiary = Mint
+val LightOnTertiary = Navy
+val LightTertiaryContainer = Color(0xFFDDF2E8)
+val LightOnTertiaryContainer = Color(0xFF1D5A44)
 
 val LightBackground = Color.White
-val LightOnBackground = Ink
+val LightOnBackground = Navy
 val LightSurface = Color.White
-val LightOnSurface = Ink
-val LightSurfaceVariant = Color(0xFFF6EEE1)
-val LightOnSurfaceVariant = MutedGray
+val LightOnSurface = Navy
+val LightSurfaceVariant = Color(0xFFF1F6F8)
+val LightOnSurfaceVariant = Color(0xFF5B6B85)
 
 val LightError = CrisisRed
 val LightOnError = Color.White
 val LightErrorContainer = Color(0xFFFEE2E2)
 val LightOnErrorContainer = Color(0xFF7F1D1D)
 
-val LightOutline = Color(0xFFE3D9C8)
+val LightOutline = Color(0xFFDCE5EC)
 
-// Dark Theme Colors
-val DarkPrimary = Coral
-val DarkOnPrimary = Color(0xFF4A2A0F)
-val DarkPrimaryContainer = CoralDark
-val DarkOnPrimaryContainer = Color(0xFFFCE3CC)
+// Dark Theme Colors -- grounded in the robot face's navy rather than black.
+val DarkPrimary = Color(0xFF3CC9C4)
+val DarkOnPrimary = Color(0xFF0F1726)
+val DarkPrimaryContainer = Color(0xFF0E5856)
+val DarkOnPrimaryContainer = Color(0xFFC6F0EE)
 
-val DarkSecondary = Color(0xFF9AA4EE)
-val DarkOnSecondary = Color(0xFF23285F)
-val DarkSecondaryContainer = Color(0xFF3A4099)
-val DarkOnSecondaryContainer = Color(0xFFE1E4FA)
+val DarkSecondary = Color(0xFF9DB2EC)
+val DarkOnSecondary = Color(0xFF0F1726)
+val DarkSecondaryContainer = Color(0xFF2D3F70)
+val DarkOnSecondaryContainer = Color(0xFFE1E8F7)
 
-val DarkTertiary = Color(0xFF6FD9A3)
-val DarkOnTertiary = Color(0xFF0D3D25)
-val DarkTertiaryContainer = Color(0xFF1D6B45)
-val DarkOnTertiaryContainer = Color(0xFFD7F2E3)
+val DarkTertiary = Color(0xFF8FD6B6)
+val DarkOnTertiary = Color(0xFF0F1726)
+val DarkTertiaryContainer = Color(0xFF1D5A44)
+val DarkOnTertiaryContainer = Color(0xFFDDF2E8)
 
-val DarkBackground = Color(0xFF1E1B18)
-val DarkOnBackground = Color(0xFFF4EEE4)
-val DarkSurface = Color(0xFF29241F)
-val DarkOnSurface = Color(0xFFF4EEE4)
-val DarkSurfaceVariant = Color(0xFF3B342C)
-val DarkOnSurfaceVariant = Color(0xFFC8BFAF)
+val DarkBackground = Color(0xFF0F1726)
+val DarkOnBackground = Color(0xFFE6EDF5)
+val DarkSurface = Color(0xFF172135)
+val DarkOnSurface = Color(0xFFE6EDF5)
+val DarkSurfaceVariant = Color(0xFF212D45)
+val DarkOnSurfaceVariant = Color(0xFFA3B1C6)
 
 val DarkError = Color(0xFFF87171)
 val DarkOnError = Color(0xFF7F1D1D)
 val DarkErrorContainer = Color(0xFF7F1D1D)
 val DarkOnErrorContainer = Color(0xFFFEE2E2)
 
-val DarkOutline = Color(0xFF544C41)
+val DarkOutline = Color(0xFF2E3B55)

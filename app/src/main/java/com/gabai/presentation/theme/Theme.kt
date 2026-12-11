@@ -14,32 +14,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 // M3's ColorScheme only exposes 3 general-purpose accent roles (primary/secondary/
-// tertiary), which isn't enough for the dashboard's 4-color category-card system
-// (inspired by the reference mockup's green/blue/pink/amber cards). This extended
-// palette is intentionally scoped to that one decorative use, not general UI chrome
-// -- everything else should keep using MaterialTheme.colorScheme as normal.
+// tertiary), which isn't enough for the dashboard's 4-color category-card system.
+// This extended palette is intentionally scoped to those solid tiles (white
+// content on a logo-colored fill), not general UI chrome -- everything else
+// should keep using MaterialTheme.colorScheme as normal.
 data class GabAIAccentColors(
-    val green: Color,
-    val indigo: Color,
-    val pink: Color,
-    val amber: Color
+    val teal: Color,
+    val periwinkle: Color,
+    val mint: Color,
+    val ocean: Color
 )
 
-private val LightAccents = GabAIAccentColors(
-    green = AccentGreen,
-    indigo = AccentIndigo,
-    pink = AccentPink,
-    amber = AccentAmber
+// The tile fills are deep enough for white content and sit fine on both the
+// light and the dark background, so one set serves both themes.
+private val TileAccents = GabAIAccentColors(
+    teal = TileTeal,
+    periwinkle = TilePeriwinkle,
+    mint = TileMint,
+    ocean = TileOcean
 )
 
-private val DarkAccents = GabAIAccentColors(
-    green = DarkTertiary,
-    indigo = DarkSecondary,
-    pink = Color(0xFFF48CB0),
-    amber = DarkPrimary
-)
-
-val LocalGabAIAccents = staticCompositionLocalOf { LightAccents }
+val LocalGabAIAccents = staticCompositionLocalOf { TileAccents }
 
 private val DarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
@@ -111,7 +106,7 @@ fun GabAITheme(
     }
 
     CompositionLocalProvider(
-        LocalGabAIAccents provides if (darkTheme) DarkAccents else LightAccents
+        LocalGabAIAccents provides TileAccents
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

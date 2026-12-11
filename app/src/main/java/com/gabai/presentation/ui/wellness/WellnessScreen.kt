@@ -51,9 +51,9 @@ import com.gabai.presentation.ui.common.GabAILogoButton
 internal fun WellnessCategory.accentColor(): Color {
     val accents = LocalGabAIAccents.current
     return when (this) {
-        WellnessCategory.BREATHING -> accents.green
-        WellnessCategory.COPING_TIPS -> accents.pink
-        WellnessCategory.ARTICLES -> accents.indigo
+        WellnessCategory.BREATHING -> accents.teal
+        WellnessCategory.COPING_TIPS -> accents.mint
+        WellnessCategory.ARTICLES -> accents.periwinkle
     }
 }
 
