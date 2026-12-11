@@ -111,8 +111,8 @@ fun HistoryScreen(navController: NavController? = null) {
                     items(items, key = { it.itemKey() }) { historyItem ->
                         HistoryRow(
                             item = historyItem,
-                            greenAccent = accents.green,
-                            indigoAccent = accents.indigo,
+                            greenAccent = accents.teal,
+                            indigoAccent = accents.periwinkle,
                             onClick = {
                                 when (historyItem) {
                                     is HistoryItem.ChatSessionItem ->

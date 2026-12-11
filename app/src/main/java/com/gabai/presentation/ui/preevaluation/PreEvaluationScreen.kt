@@ -69,8 +69,6 @@ import com.gabai.domain.model.severityLabel
 import com.gabai.presentation.navigation.Routes
 import com.gabai.presentation.theme.Dimens
 import com.gabai.presentation.theme.GabAITheme
-import com.gabai.presentation.theme.Gold
-import com.gabai.presentation.theme.Ink
 import com.gabai.presentation.theme.PillShape
 import com.gabai.presentation.theme.screenContentPadding
 import com.gabai.presentation.ui.common.SafetyResourcesCard
@@ -383,13 +381,13 @@ private fun QuestionNavigation(
                 shape = PillShape,
                 modifier = Modifier.heightIn(min = Dimens.ButtonHeight),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Gold,
-                    contentColor = Ink,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
                 if (isSubmitting) {
-                    CircularProgressIndicator(modifier = Modifier.size(Dimens.SpaceM), color = Ink, strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(Dimens.SpaceM), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 } else {
                     Text(if (isLastQuestion) "See my results" else "Next", fontWeight = FontWeight.SemiBold)
                 }
@@ -541,7 +539,7 @@ private fun PrimaryButton(text: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = Dimens.ButtonHeight),
-        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     ) {
         Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     }

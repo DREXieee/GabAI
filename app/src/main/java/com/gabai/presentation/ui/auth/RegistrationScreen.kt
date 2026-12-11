@@ -233,15 +233,15 @@ fun RegistrationScreen(
                         .fillMaxWidth()
                         .height(Dimens.ButtonHeight),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Gold,
-                        contentColor = Ink,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 ) {
                     if (isSubmitting) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(Dimens.SpaceM),
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.dp
                         )
                     } else {
