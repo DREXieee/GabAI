@@ -147,9 +147,10 @@ fun EscalationScreen(
                         onClick = { if (requestActive) pendingLeave = leaveToMenu else leaveToMenu() }
                     )
                 },
+                // Surface, not primary: the logo's own teal disappears on a teal bar.
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         }
