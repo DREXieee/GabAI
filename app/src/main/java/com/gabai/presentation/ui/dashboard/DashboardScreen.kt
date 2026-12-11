@@ -198,7 +198,7 @@ fun DashboardScreen(
                                 title = "Talk to GabAI",
                                 description = "Your initial consultation with GabAI, any time",
                                 icon = R.drawable.ic_lucide_messages_square,
-                                style = tiles.hero,
+                                style = tiles.teal,
                                 onClick = {
                                     // Chat is the root screen, so it is normally already
                                     // underneath this one -- return to it (keeping its
@@ -362,10 +362,10 @@ private fun EmergencySupportBanner(
     }
 }
 
-// The hero fill stands on its own; soft tints get a faint outline in their
-// badge hue so they stay distinct from the page, especially in dark mode.
-private fun TileStyle.tileBorder(): BorderStroke? =
-    if (content == Color.White) null else BorderStroke(Dimens.BorderThin, badge.copy(alpha = 0.3f))
+// A faint outline in the badge hue keeps the soft tints distinct from the
+// page, especially in dark mode.
+private fun TileStyle.tileBorder(): BorderStroke =
+    BorderStroke(Dimens.BorderThin, badge.copy(alpha = 0.3f))
 
 private fun timeOfDayGreeting(): String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -406,9 +406,8 @@ private fun ActionCard(
             label = "actionCardScale"
         )
 
-        // Soft tinted card with dark text and a solid icon badge (the hero tile
-        // is the one strong teal fill) -- the badge stands in for the reference
-        // mockup's character art.
+        // Soft tinted card with dark text and a solid icon badge -- the badge
+        // stands in for the reference mockup's character art.
         // Sized entirely by the caller's modifier (bento tiles vary in size) rather
         // than a fixed height here.
         Card(
@@ -467,7 +466,7 @@ private fun ActionCard(
 
 // The bento grid's tall tile: same treatment as ActionCard but with a larger
 // icon badge and headline-weight title, since it spans double the height of
-// the tiles beside it. "Talk to GabAI" uses it with the strong hero style.
+// the tiles beside it.
 @Composable
 private fun HeroActionCard(
     title: String,

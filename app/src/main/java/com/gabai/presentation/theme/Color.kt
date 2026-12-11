@@ -29,11 +29,9 @@ val TilePeriwinkle = Color(0xFF4A68B0)
 val TileMint = Color(0xFF2F7F62)
 val TileOcean = Color(0xFF26759A)
 
-// Dashboard bento. One strong card ("Talk to GabAI") in a clean, saturated
-// teal with white text (4.7:1); the rest are soft tints with dark text and a
-// solid icon badge, so the screen has one clear primary action instead of
-// several competing color blocks.
-val HeroTeal = Color(0xFF00827F)
+// Dashboard bento: every quick-action card is a soft tint with dark text and
+// a solid icon badge, so the cards read as one calm set instead of competing
+// color blocks.
 
 val LightTintTeal = Color(0xFFE0F4F3)
 val LightTintPeriwinkle = Color(0xFFE6ECF9)
