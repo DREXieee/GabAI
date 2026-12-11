@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -41,6 +42,8 @@ import com.gabai.presentation.navigation.Routes
 import com.gabai.presentation.theme.Dimens
 import com.gabai.presentation.theme.GabAIShapes
 import com.gabai.presentation.theme.LocalGabAIAccents
+import com.gabai.presentation.theme.LocalGabAIDashboard
+import com.gabai.presentation.theme.TileStyle
 import com.gabai.presentation.theme.WindowWidthSize
 import com.gabai.presentation.theme.rememberWindowWidthSize
 import com.gabai.presentation.theme.screenContentPadding
@@ -58,6 +61,7 @@ fun DashboardScreen(
 ) {
     val windowWidthSize = rememberWindowWidthSize()
     val accents = LocalGabAIAccents.current
+    val tiles = LocalGabAIDashboard.current
     val context = LocalContext.current
 
     var displayName by remember { mutableStateOf("") }
@@ -194,7 +198,7 @@ fun DashboardScreen(
                                 title = "Talk to GabAI",
                                 description = "Your initial consultation with GabAI, any time",
                                 icon = R.drawable.ic_lucide_messages_square,
-                                accentColor = accents.teal,
+                                style = tiles.hero,
                                 onClick = {
                                     // Chat is the root screen, so it is normally already
                                     // underneath this one -- return to it (keeping its
@@ -212,7 +216,7 @@ fun DashboardScreen(
                                 title = "History",
                                 description = "View your past sessions",
                                 icon = R.drawable.ic_lucide_history,
-                                accentColor = accents.ocean,
+                                style = tiles.ocean,
                                 onClick = { navController?.navigate(Routes.HISTORY) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -228,7 +232,7 @@ fun DashboardScreen(
                                 title = "Consultations",
                                 description = "Book a live video visit with a professional",
                                 icon = R.drawable.ic_lucide_stethoscope,
-                                accentColor = accents.periwinkle,
+                                style = tiles.periwinkle,
                                 onClick = { navController?.navigate(Routes.CONSULTATION) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -239,7 +243,7 @@ fun DashboardScreen(
                                 title = "Wellness for Betterness",
                                 description = "Let's calm yourself",
                                 icon = R.drawable.ic_lucide_flower_2,
-                                accentColor = accents.mint,
+                                style = tiles.mint,
                                 onClick = { navController?.navigate(Routes.WELLNESS) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -256,7 +260,7 @@ fun DashboardScreen(
                         title = "Nearest Clinics",
                         description = "Get referred to a nearby participating clinic",
                         icon = R.drawable.ic_lucide_map_pin,
-                        accentColor = accents.teal,
+                        style = tiles.teal,
                         onClick = { navController?.navigate(Routes.NEAREST_CLINICS) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -294,8 +298,9 @@ fun DashboardScreen(
     }
 }
 
-// Deliberately stays on the dedicated crisis-red errorContainer, never folded
-// into the decorative accent rotation used by the bento grid cards.
+// Deliberately stays crisis red, never folded into the decorative accent
+// rotation used by the bento grid cards: a warm red tint, a red border and a
+// solid red icon badge so it stands out at a glance.
 @Composable
 private fun EmergencySupportBanner(
     onClick: () -> Unit,
@@ -308,14 +313,14 @@ private fun EmergencySupportBanner(
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
         label = "emergencyCardScale"
     )
+    val tiles = LocalGabAIDashboard.current
     Card(
         modifier = modifier.scale(scale),
         onClick = onClick,
         interactionSource = interactionSource,
         shape = GabAIShapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer
-        )
+        colors = CardDefaults.cardColors(containerColor = tiles.emergencyContainer),
+        border = BorderStroke(Dimens.BorderStrong, tiles.emergencyBorder)
     ) {
         Row(
             modifier = Modifier
@@ -324,12 +329,19 @@ private fun EmergencySupportBanner(
             horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_lucide_phone),
-                contentDescription = "Emergency",
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(Dimens.IconSizeL)
-            )
+            Box(
+                modifier = Modifier
+                    .size(Dimens.IconBadgeSize)
+                    .background(tiles.emergencyBadge, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_lucide_phone),
+                    contentDescription = "Emergency",
+                    tint = Color.White,
+                    modifier = Modifier.size(Dimens.IconSizeM)
+                )
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXXS)
@@ -337,18 +349,23 @@ private fun EmergencySupportBanner(
                 Text(
                     text = "Emergency Support",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    fontWeight = FontWeight.Bold,
+                    color = tiles.onEmergencyContainer
                 )
                 Text(
                     text = "Tap to reach a real person right now",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    color = tiles.onEmergencyContainer
                 )
             }
         }
     }
 }
+
+// The hero fill stands on its own; soft tints get a faint outline in their
+// badge hue so they stay distinct from the page, especially in dark mode.
+private fun TileStyle.tileBorder(): BorderStroke? =
+    if (content == Color.White) null else BorderStroke(Dimens.BorderThin, badge.copy(alpha = 0.3f))
 
 private fun timeOfDayGreeting(): String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -364,7 +381,7 @@ private fun ActionCard(
     title: String,
     description: String,
     @DrawableRes icon: Int,
-    accentColor: Color,
+    style: TileStyle,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     index: Int = 0
@@ -389,9 +406,9 @@ private fun ActionCard(
             label = "actionCardScale"
         )
 
-        // Bold color-blocked card (accent as the full background, white text/icon)
-        // -- this is the "richer iconography instead of illustration" treatment:
-        // a large white icon badge stands in for the reference mockup's character art.
+        // Soft tinted card with dark text and a solid icon badge (the hero tile
+        // is the one strong teal fill) -- the badge stands in for the reference
+        // mockup's character art.
         // Sized entirely by the caller's modifier (bento tiles vary in size) rather
         // than a fixed height here.
         Card(
@@ -401,7 +418,8 @@ private fun ActionCard(
             onClick = onClick,
             interactionSource = interactionSource,
             shape = GabAIShapes.large,
-            colors = CardDefaults.cardColors(containerColor = accentColor),
+            colors = CardDefaults.cardColors(containerColor = style.container),
+            border = style.tileBorder(),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
@@ -413,13 +431,13 @@ private fun ActionCard(
                 Box(
                     modifier = Modifier
                         .size(Dimens.IconBadgeSize)
-                        .background(Color.White.copy(alpha = 0.22f), CircleShape),
+                        .background(style.badge, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(icon),
                         contentDescription = title,
-                        tint = Color.White,
+                        tint = style.onBadge,
                         modifier = Modifier.size(Dimens.IconSizeM)
                     )
                 }
@@ -429,12 +447,12 @@ private fun ActionCard(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White
+                        color = style.content
                     )
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = style.contentMuted,
                         // Always reserve two lines so tiles side by side (e.g. one-line
                         // "History" vs two-line "Consultations") keep their titles the
                         // same distance from the icon.
@@ -447,15 +465,15 @@ private fun ActionCard(
     }
 }
 
-// The bento grid's hero tile: same color-blocked treatment as ActionCard but
-// with a larger icon badge and headline-weight title, since it spans double
-// the height of the tiles beside it.
+// The bento grid's tall tile: same treatment as ActionCard but with a larger
+// icon badge and headline-weight title, since it spans double the height of
+// the tiles beside it. "Talk to GabAI" uses it with the strong hero style.
 @Composable
 private fun HeroActionCard(
     title: String,
     description: String,
     @DrawableRes icon: Int,
-    accentColor: Color,
+    style: TileStyle,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     index: Int = 0
@@ -487,7 +505,8 @@ private fun HeroActionCard(
             onClick = onClick,
             interactionSource = interactionSource,
             shape = GabAIShapes.large,
-            colors = CardDefaults.cardColors(containerColor = accentColor),
+            colors = CardDefaults.cardColors(containerColor = style.container),
+            border = style.tileBorder(),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
@@ -499,13 +518,13 @@ private fun HeroActionCard(
                 Box(
                     modifier = Modifier
                         .size(Dimens.IconBadgeLargeSize)
-                        .background(Color.White.copy(alpha = 0.22f), CircleShape),
+                        .background(style.badge, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(icon),
                         contentDescription = title,
-                        tint = Color.White,
+                        tint = style.onBadge,
                         modifier = Modifier.size(Dimens.IconSizeL)
                     )
                 }
@@ -515,12 +534,12 @@ private fun HeroActionCard(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = style.content
                     )
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = style.contentMuted,
                         maxLines = 3
                     )
                 }
@@ -529,7 +548,7 @@ private fun HeroActionCard(
     }
 }
 
-// The bento grid's full-width footer tile: same color-blocked treatment, laid
+// The bento grid's full-width footer tile: same treatment as ActionCard, laid
 // out horizontally (icon beside text) rather than stacked, since it spans the
 // full row width instead of a narrow column.
 @Composable
@@ -537,7 +556,7 @@ private fun WideActionCard(
     title: String,
     description: String,
     @DrawableRes icon: Int,
-    accentColor: Color,
+    style: TileStyle,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     index: Int = 0
@@ -569,7 +588,8 @@ private fun WideActionCard(
             onClick = onClick,
             interactionSource = interactionSource,
             shape = GabAIShapes.large,
-            colors = CardDefaults.cardColors(containerColor = accentColor),
+            colors = CardDefaults.cardColors(containerColor = style.container),
+            border = style.tileBorder(),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Row(
@@ -582,13 +602,13 @@ private fun WideActionCard(
                 Box(
                     modifier = Modifier
                         .size(Dimens.IconBadgeSize)
-                        .background(Color.White.copy(alpha = 0.22f), CircleShape),
+                        .background(style.badge, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(icon),
                         contentDescription = title,
-                        tint = Color.White,
+                        tint = style.onBadge,
                         modifier = Modifier.size(Dimens.IconSizeM)
                     )
                 }
@@ -598,12 +618,12 @@ private fun WideActionCard(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White
+                        color = style.content
                     )
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = style.contentMuted,
                         maxLines = 2
                     )
                 }
