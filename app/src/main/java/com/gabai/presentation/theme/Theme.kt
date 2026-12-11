@@ -47,7 +47,6 @@ data class TileStyle(
 )
 
 data class GabAIDashboardColors(
-    val hero: TileStyle,
     val teal: TileStyle,
     val periwinkle: TileStyle,
     val mint: TileStyle,
@@ -58,16 +57,7 @@ data class GabAIDashboardColors(
     val onEmergencyContainer: Color
 )
 
-private val HeroStyle = TileStyle(
-    container = HeroTeal,
-    badge = Color.White.copy(alpha = 0.2f),
-    onBadge = Color.White,
-    content = Color.White,
-    contentMuted = Color.White.copy(alpha = 0.92f)
-)
-
 private val LightDashboard = GabAIDashboardColors(
-    hero = HeroStyle,
     teal = TileStyle(LightTintTeal, TileTeal, Color.White, LightOnSurface, LightOnSurfaceVariant),
     periwinkle = TileStyle(LightTintPeriwinkle, TilePeriwinkle, Color.White, LightOnSurface, LightOnSurfaceVariant),
     mint = TileStyle(LightTintMint, TileMint, Color.White, LightOnSurface, LightOnSurfaceVariant),
@@ -79,7 +69,6 @@ private val LightDashboard = GabAIDashboardColors(
 )
 
 private val DarkDashboard = GabAIDashboardColors(
-    hero = HeroStyle,
     teal = TileStyle(DarkTintTeal, DarkPrimary, DarkOnPrimary, DarkOnSurface, DarkOnSurfaceVariant),
     periwinkle = TileStyle(DarkTintPeriwinkle, DarkSecondary, DarkOnSecondary, DarkOnSurface, DarkOnSurfaceVariant),
     mint = TileStyle(DarkTintMint, DarkTertiary, DarkOnTertiary, DarkOnSurface, DarkOnSurfaceVariant),
