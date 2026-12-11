@@ -29,6 +29,32 @@ val TilePeriwinkle = Color(0xFF4A68B0)
 val TileMint = Color(0xFF2F7F62)
 val TileOcean = Color(0xFF26759A)
 
+// Dashboard bento. One strong card ("Talk to GabAI") in a clean, saturated
+// teal with white text (4.7:1); the rest are soft tints with dark text and a
+// solid icon badge, so the screen has one clear primary action instead of
+// several competing color blocks.
+val HeroTeal = Color(0xFF00827F)
+
+val LightTintTeal = Color(0xFFE0F4F3)
+val LightTintPeriwinkle = Color(0xFFE6ECF9)
+val LightTintMint = Color(0xFFE2F3EA)
+val LightTintOcean = Color(0xFFE0EFF6)
+
+val DarkTintTeal = Color(0xFF12353C)
+val DarkTintPeriwinkle = Color(0xFF1E2A4D)
+val DarkTintMint = Color(0xFF163A30)
+val DarkTintOcean = Color(0xFF14324A)
+val DarkBadgeOcean = Color(0xFF7CC4E0)
+
+// Emergency Support card: a warm red tint with a red border and a solid red
+// icon badge, so it reads as urgent at a glance without shouting.
+val LightEmergencyContainer = Color(0xFFFDE7E4)
+val LightEmergencyBorder = Color(0xFFF3A9A1)
+val LightEmergencyBadge = Color(0xFFDC2626)
+val DarkEmergencyContainer = Color(0xFF3A1518)
+val DarkEmergencyBorder = Color(0xFF7F1D1D)
+val DarkEmergencyBadge = Color(0xFFEF4444)
+
 // Light Theme Colors
 // Primary is a deepened logo teal rather than the logo teal itself: M3 uses
 // primary as a text color too (TextButtons such as "Listen", links, focused

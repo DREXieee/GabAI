@@ -36,6 +36,62 @@ private val TileAccents = GabAIAccentColors(
 
 val LocalGabAIAccents = staticCompositionLocalOf { TileAccents }
 
+// One dashboard tile's colors: its fill, the icon badge and the icon on it,
+// and the title/description text.
+data class TileStyle(
+    val container: Color,
+    val badge: Color,
+    val onBadge: Color,
+    val content: Color,
+    val contentMuted: Color
+)
+
+data class GabAIDashboardColors(
+    val hero: TileStyle,
+    val teal: TileStyle,
+    val periwinkle: TileStyle,
+    val mint: TileStyle,
+    val ocean: TileStyle,
+    val emergencyContainer: Color,
+    val emergencyBorder: Color,
+    val emergencyBadge: Color,
+    val onEmergencyContainer: Color
+)
+
+private val HeroStyle = TileStyle(
+    container = HeroTeal,
+    badge = Color.White.copy(alpha = 0.2f),
+    onBadge = Color.White,
+    content = Color.White,
+    contentMuted = Color.White.copy(alpha = 0.92f)
+)
+
+private val LightDashboard = GabAIDashboardColors(
+    hero = HeroStyle,
+    teal = TileStyle(LightTintTeal, TileTeal, Color.White, LightOnSurface, LightOnSurfaceVariant),
+    periwinkle = TileStyle(LightTintPeriwinkle, TilePeriwinkle, Color.White, LightOnSurface, LightOnSurfaceVariant),
+    mint = TileStyle(LightTintMint, TileMint, Color.White, LightOnSurface, LightOnSurfaceVariant),
+    ocean = TileStyle(LightTintOcean, TileOcean, Color.White, LightOnSurface, LightOnSurfaceVariant),
+    emergencyContainer = LightEmergencyContainer,
+    emergencyBorder = LightEmergencyBorder,
+    emergencyBadge = LightEmergencyBadge,
+    onEmergencyContainer = LightOnErrorContainer
+)
+
+private val DarkDashboard = GabAIDashboardColors(
+    hero = HeroStyle,
+    teal = TileStyle(DarkTintTeal, DarkPrimary, DarkOnPrimary, DarkOnSurface, DarkOnSurfaceVariant),
+    periwinkle = TileStyle(DarkTintPeriwinkle, DarkSecondary, DarkOnSecondary, DarkOnSurface, DarkOnSurfaceVariant),
+    mint = TileStyle(DarkTintMint, DarkTertiary, DarkOnTertiary, DarkOnSurface, DarkOnSurfaceVariant),
+    ocean = TileStyle(DarkTintOcean, DarkBadgeOcean, DarkOnPrimary, DarkOnSurface, DarkOnSurfaceVariant),
+    emergencyContainer = DarkEmergencyContainer,
+    emergencyBorder = DarkEmergencyBorder,
+    emergencyBadge = DarkEmergencyBadge,
+    onEmergencyContainer = DarkOnErrorContainer
+)
+
+val LocalGabAIDashboard = staticCompositionLocalOf { LightDashboard }
+
 private val DarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = DarkOnPrimary,
@@ -106,7 +162,8 @@ fun GabAITheme(
     }
 
     CompositionLocalProvider(
-        LocalGabAIAccents provides TileAccents
+        LocalGabAIAccents provides TileAccents,
+        LocalGabAIDashboard provides if (darkTheme) DarkDashboard else LightDashboard
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -9,6 +9,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 
 object Dimens {
+    // Outline width for bordered cards (dashboard tiles, the Emergency card).
+    val BorderThin = 1.dp
+    val BorderStrong = 1.5.dp
+
     // Spacing scale (4dp base grid)
     val SpaceXXS = 4.dp
     val SpaceXS = 8.dp
