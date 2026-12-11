@@ -30,10 +30,12 @@ val TileMint = Color(0xFF2F7F62)
 val TileOcean = Color(0xFF26759A)
 
 // Light Theme Colors
-// Primary is the logo teal itself; white text on it is too faint (2.7:1), so
-// content on primary is Navy (5.0:1), matching the logo's navy-on-teal.
-val LightPrimary = Teal
-val LightOnPrimary = Navy
+// Primary is a deepened logo teal rather than the logo teal itself: M3 uses
+// primary as a text color too (TextButtons such as "Listen", links, focused
+// field labels), and the logo teal is only 2.7:1 on white. This one is 5.2:1
+// on white and carries white content at the same ratio.
+val LightPrimary = Color(0xFF0B7A78)
+val LightOnPrimary = Color.White
 val LightPrimaryContainer = Color(0xFFD3F1EF)
 val LightOnPrimaryContainer = Color(0xFF0B4F4E)
 
