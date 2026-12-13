@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.gabai.presentation.ui.common.SafetyResourcesCard
+import com.gabai.presentation.ui.common.CallRequestPanel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.res.painterResource
@@ -76,6 +77,8 @@ fun EscalationScreen(
     val isRequesting by viewModel.isRequesting.collectAsState()
     val error by viewModel.error.collectAsState()
     val waitTimedOut by viewModel.waitTimedOut.collectAsState()
+    val callActionBusy by viewModel.callActionBusy.collectAsState()
+    val callActionError by viewModel.callActionError.collectAsState()
 
     LaunchedEffect(escalationId) {
         if (escalationId != null) {
@@ -198,6 +201,19 @@ fun EscalationScreen(
                         status = currentStatus,
                         waitTimedOut = waitTimedOut,
                         onOpenChat = { chatSessionId -> navController?.openChatSession(chatSessionId) },
+                        callRequestPanel = {
+                            // The hotlines are already on this screen.
+                            CallRequestPanel(
+                                staffName = currentStatus.claimedByStaffName,
+                                callRequest = currentStatus.callRequest,
+                                busy = callActionBusy,
+                                error = callActionError,
+                                onRequest = viewModel::requestCall,
+                                onCancel = viewModel::cancelCallRequest,
+                                onAccept = viewModel::acceptCallRequest,
+                                onDecline = viewModel::declineCallRequest
+                            )
+                        },
                         onReturnToDashboard = {
                             navController?.navigate(Routes.DASHBOARD) {
                                 // Chat is the root; drop the escalation screen above it.
@@ -264,7 +280,9 @@ private fun StatusCard(
     status: EscalationStatusUpdate,
     waitTimedOut: Boolean,
     onOpenChat: (chatSessionId: String) -> Unit,
-    onReturnToDashboard: () -> Unit
+    onReturnToDashboard: () -> Unit,
+    // Shown while waiting or with a staff member, before any call.
+    callRequestPanel: @Composable () -> Unit = {}
 ) {
     val isTerminal = status.status == RemoteEscalationStatus.RESOLVED || status.status == RemoteEscalationStatus.ABANDONED
 
@@ -295,6 +313,10 @@ private fun StatusCard(
                     CircularProgressIndicator(modifier = Modifier.size(20.dp))
                 }
             }
+        }
+
+        if (status.status == RemoteEscalationStatus.PENDING || status.status == RemoteEscalationStatus.CLAIMED) {
+            callRequestPanel()
         }
 
         // The staff member writes in the chat itself, which shows their name.

@@ -48,6 +48,8 @@ import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.markdownAnimations
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.gabai.data.remote.api.BackendChatRepositoryImpl
+import com.gabai.data.remote.api.RemoteEscalationRepositoryImpl
+import com.gabai.presentation.ui.common.CallRequestPanel
 import com.gabai.data.remote.api.RetrofitClient
 import com.gabai.domain.model.ChatMessage
 import com.gabai.domain.model.CrisisLevel
@@ -104,7 +106,8 @@ fun ChatbotScreen(
         val context = LocalContext.current
         viewModel(
             factory = ChatViewModelFactory(
-                BackendChatRepositoryImpl(RetrofitClient.getApiService(context))
+                BackendChatRepositoryImpl(RetrofitClient.getApiService(context)),
+                RemoteEscalationRepositoryImpl(RetrofitClient.getApiService(context))
             )
         )
     }
@@ -121,7 +124,17 @@ fun ChatbotScreen(
     val isLoadingSession by viewModel.isLoadingSession.collectAsState()
     val sessionError by viewModel.sessionError.collectAsState()
     val handoff by viewModel.handoff.collectAsState()
+    val callRequest by viewModel.callRequest.collectAsState()
+    val callActionBusy by viewModel.callActionBusy.collectAsState()
+    val callActionError by viewModel.callActionError.collectAsState()
     val listState = rememberLazyListState()
+
+    // A call the person agreed to has started: the request screen joins it.
+    LaunchedEffect(Unit) {
+        viewModel.callStarted.collect { escalationId ->
+            navController?.navigate(Routes.escalationRoute(crisisLevel, escalationId, sessionId))
+        }
+    }
 
     // Only while this screen is showing: leaving it ends the loop.
     LaunchedEffect(sessionId) {
@@ -418,7 +431,22 @@ fun ChatbotScreen(
                         )
                     },
                     modifier = Modifier.padding(top = Dimens.SpaceXS)
-                )
+                ) {
+                    // Before any call: ask for one, or answer a staff member's ask.
+                    if (current.status == "PENDING" || current.status == "CLAIMED") {
+                        CallRequestPanel(
+                            staffName = current.staffName,
+                            callRequest = callRequest,
+                            busy = callActionBusy,
+                            error = callActionError,
+                            onRequest = viewModel::requestCall,
+                            onCancel = viewModel::cancelCallRequest,
+                            onAccept = viewModel::acceptCallRequest,
+                            onDecline = viewModel::declineCallRequest,
+                            onShowHotlines = { showHotlines = true }
+                        )
+                    }
+                }
             }
 
             // Messages List

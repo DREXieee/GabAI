@@ -4,11 +4,14 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.gabai.domain.model.CallRequest
 import com.gabai.domain.model.ChatHandoff
 import com.gabai.domain.model.ChatMessage
 import com.gabai.domain.model.CrisisAssessment
 import com.gabai.domain.model.CrisisLevel
+import com.gabai.domain.repository.CallRequestException
 import com.gabai.domain.repository.ChatRepository
+import com.gabai.domain.repository.EscalationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +22,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class ChatViewModel(
-    private val chatRepository: ChatRepository
+    private val chatRepository: ChatRepository,
+    private val escalationRepository: EscalationRepository
 ) : ViewModel() {
 
     private val _messages = mutableStateListOf(WELCOME_MESSAGE)
@@ -87,6 +91,21 @@ class ChatViewModel(
 
     private var noticeCount = 0
 
+    // A call asked for in this chat's escalation and not answered yet.
+    private val _callRequest = MutableStateFlow<CallRequest?>(null)
+    val callRequest: StateFlow<CallRequest?> = _callRequest.asStateFlow()
+
+    private val _callActionBusy = MutableStateFlow(false)
+    val callActionBusy: StateFlow<Boolean> = _callActionBusy.asStateFlow()
+
+    private val _callActionError = MutableStateFlow<String?>(null)
+    val callActionError: StateFlow<String?> = _callActionError.asStateFlow()
+
+    // One-shot: a call the person agreed to has started (escalation id), so
+    // the screen opens the request screen, which joins it.
+    private val _callStarted = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val callStarted: SharedFlow<String> = _callStarted.asSharedFlow()
+
     fun sendMessage(text: String) {
         if (text.isBlank()) return
 
@@ -153,7 +172,9 @@ class ChatViewModel(
         val wasStaff = previous?.staffHandling == true
         val isStaff = next?.staffHandling == true
         _handoff.value = next
+        _callRequest.value = update.callRequest
         next?.let { if (_escalationId.value == null) _escalationId.value = it.escalationId }
+        if (handoffLoaded && previous?.inCall != true && next?.inCall == true) _callStarted.tryEmit(next.escalationId)
 
         if (handoffLoaded && !wasStaff && isStaff) {
             addNotice("${staffLabel(next?.staffName)} from the GabAI team joined the chat.")
@@ -169,6 +190,44 @@ class ChatViewModel(
             )
         }
         handoffLoaded = true
+    }
+
+    fun requestCall(audioOnly: Boolean) {
+        val escalationId = _handoff.value?.escalationId ?: return
+        callAction { escalationRepository.requestCall(escalationId, audioOnly) }
+    }
+
+    fun cancelCallRequest() {
+        val id = _callRequest.value?.id ?: return
+        callAction { escalationRepository.cancelCallRequest(id) }
+    }
+
+    fun acceptCallRequest() {
+        val id = _callRequest.value?.id ?: return
+        callAction { escalationRepository.acceptCallRequest(id) }
+    }
+
+    fun declineCallRequest() {
+        val id = _callRequest.value?.id ?: return
+        callAction { escalationRepository.declineCallRequest(id) }
+    }
+
+    // Runs one call-request action, then re-polls so the panel (or the call)
+    // updates right away instead of on the next tick.
+    private fun callAction(block: suspend () -> Unit) {
+        if (_callActionBusy.value) return
+        viewModelScope.launch {
+            _callActionBusy.value = true
+            _callActionError.value = null
+            try {
+                block()
+            } catch (e: CallRequestException) {
+                _callActionError.value = e.message
+            } finally {
+                _callActionBusy.value = false
+            }
+            refreshHandoff()
+        }
     }
 
     private fun addNotice(text: String) {
@@ -253,6 +312,8 @@ class ChatViewModel(
         _isTyping.value = false
         _handoff.value = null
         handoffLoaded = false
+        _callRequest.value = null
+        _callActionError.value = null
     }
 
     // Push-to-talk voice input: the caller (ChatbotScreen) owns the actual
@@ -286,10 +347,11 @@ private val WELCOME_MESSAGE = ChatMessage(
 )
 
 class ChatViewModelFactory(
-    private val chatRepository: ChatRepository
+    private val chatRepository: ChatRepository,
+    private val escalationRepository: EscalationRepository
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         @Suppress("UNCHECKED_CAST")
-        return ChatViewModel(chatRepository) as T
+        return ChatViewModel(chatRepository, escalationRepository) as T
     }
 }

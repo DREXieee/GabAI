@@ -29,7 +29,19 @@ data class ChatHandoff(
     val inCall: Boolean get() = status == "IN_CALL"
 }
 
+// A call asked for and not answered yet: by the patient (staff can't decline
+// it) or by staff (waiting on the patient to accept).
+data class CallRequest(
+    val id: String,
+    val fromStaff: Boolean,
+    val audioOnly: Boolean,
+    // The patient's own request has waited long enough to show the hotlines
+    // and say someone will call back.
+    val fallback: Boolean
+)
+
 data class ChatHandoffUpdate(
     val handoff: ChatHandoff?,
+    val callRequest: CallRequest? = null,
     val staffMessages: List<ChatMessage>
 )

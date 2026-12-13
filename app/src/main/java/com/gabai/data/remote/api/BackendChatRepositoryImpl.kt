@@ -95,6 +95,7 @@ class BackendChatRepositoryImpl(private val apiService: ApiService) : ChatReposi
             handoff = update.handoff?.let {
                 ChatHandoff(it.escalationId, it.status, it.staffHandling, it.staffName)
             },
+            callRequest = update.callRequest?.toDomain(),
             staffMessages = update.staffMessages.map {
                 ChatMessage(id = it.id, text = it.text, isUser = false, isStaff = true, staffName = it.staffName)
             }

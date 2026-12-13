@@ -37,7 +37,9 @@ import com.gabai.presentation.theme.GabAITheme
 fun HandoffBanner(
     handoff: ChatHandoff,
     onJoinCall: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Below the banner's text, e.g. the call request controls.
+    content: @Composable () -> Unit = {}
 ) {
     Card(
         modifier = modifier
@@ -92,6 +94,7 @@ fun HandoffBanner(
                         Text("Join the call", modifier = Modifier.padding(start = Dimens.SpaceXS))
                     }
                 }
+                content()
             }
         }
     }

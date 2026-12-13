@@ -26,6 +26,7 @@ data class ChatSessionDetailDto(
 // chat over (null when it isn't in an escalation), plus their messages.
 data class ChatHandoffUpdateDto(
     val handoff: ChatHandoffDto?,
+    val callRequest: CallRequestDto? = null,
     val staffMessages: List<StaffChatMessageDto>
 )
 

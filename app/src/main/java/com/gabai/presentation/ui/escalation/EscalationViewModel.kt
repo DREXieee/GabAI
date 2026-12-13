@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.gabai.data.remote.api.RemoteEscalationRepositoryImpl
 import com.gabai.data.remote.api.RetrofitClient
 import com.gabai.domain.model.CrisisLevel
+import com.gabai.domain.repository.CallRequestException
 import com.gabai.domain.repository.EscalationRepository
 import com.gabai.domain.repository.EscalationStatusUpdate
 import com.gabai.domain.repository.RemoteEscalationStatus
@@ -39,6 +40,62 @@ class EscalationViewModel(
 
     private var pollingJob: Job? = null
     private var timeoutJob: Job? = null
+
+    private val _callActionBusy = MutableStateFlow(false)
+    val callActionBusy: StateFlow<Boolean> = _callActionBusy.asStateFlow()
+
+    private val _callActionError = MutableStateFlow<String?>(null)
+    val callActionError: StateFlow<String?> = _callActionError.asStateFlow()
+
+    fun requestCall(audioOnly: Boolean) {
+        val escalationId = _status.value?.id ?: return
+        callAction { escalationRepository.requestCall(escalationId, audioOnly) }
+    }
+
+    fun cancelCallRequest() {
+        val id = _status.value?.callRequest?.id ?: return
+        callAction { escalationRepository.cancelCallRequest(id) }
+    }
+
+    fun acceptCallRequest() {
+        val id = _status.value?.callRequest?.id ?: return
+        callAction { escalationRepository.acceptCallRequest(id) }
+    }
+
+    fun declineCallRequest() {
+        val id = _status.value?.callRequest?.id ?: return
+        callAction { escalationRepository.declineCallRequest(id) }
+    }
+
+    // Runs one call-request action, then re-reads the status right away (an
+    // accepted request shows up as IN_CALL, which joins the call).
+    private fun callAction(block: suspend () -> Unit) {
+        if (_callActionBusy.value) return
+        viewModelScope.launch {
+            _callActionBusy.value = true
+            _callActionError.value = null
+            try {
+                block()
+            } catch (e: CallRequestException) {
+                _callActionError.value = e.message
+            } finally {
+                _callActionBusy.value = false
+            }
+            _status.value?.id?.let { refreshStatus(it) }
+        }
+    }
+
+    // Restarts the status poll without resetting the no-staff timeout.
+    private fun refreshStatus(escalationId: String) {
+        pollingJob?.cancel()
+        pollingJob = viewModelScope.launch {
+            try {
+                escalationRepository.observeEscalationStatus(escalationId).collect { _status.value = it }
+            } catch (e: Exception) {
+                _error.value = "Lost connection while checking status. Please use the resources below to get help right now."
+            }
+        }
+    }
 
     /** An escalation already exists (server auto-created it on a SEVERE reply) — just watch it. */
     fun observeExisting(escalationId: String) {

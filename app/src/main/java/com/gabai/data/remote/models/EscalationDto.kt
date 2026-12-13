@@ -19,5 +19,21 @@ data class EscalationStatusDto(
     val resolvedAt: String?,
     val dailyRoomUrl: String? = null,
     val patientMeetingToken: String? = null,
-    val transferredDoctorClinic: ClinicDto? = null
+    val transferredDoctorClinic: ClinicDto? = null,
+    val callRequest: CallRequestDto? = null
 )
+
+// A call asked for on the escalation and not answered yet. requestedBy USER =
+// the patient asked (staff can't decline it); STAFF = staff asked and are
+// waiting on the patient.
+data class CallRequestDto(
+    val id: String,
+    val requestedBy: String,
+    val mode: String,
+    val createdAt: String,
+    // Their own request has waited long enough to show the hotlines and say
+    // someone will call back.
+    val fallback: Boolean = false
+)
+
+data class CreateCallRequestBody(val mode: String)
