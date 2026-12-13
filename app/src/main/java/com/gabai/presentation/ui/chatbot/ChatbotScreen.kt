@@ -384,6 +384,20 @@ fun ChatbotScreen(
                     }
                 },
                 actions = {
+                    // Asking for a person is always one tap away, not only after a
+                    // message reads as serious; hidden once the chat is in a case.
+                    if (handoff == null) {
+                        TextButton(
+                            onClick = {
+                                navController?.navigate(
+                                    Routes.escalationRoute(crisisLevel, escalationId, sessionId)
+                                )
+                            }
+                        ) {
+                            Icon(painterResource(R.drawable.ic_lucide_user), contentDescription = null)
+                            Text("Talk to a person", modifier = Modifier.padding(start = Dimens.SpaceXXS))
+                        }
+                    }
                     if (sessionId != null) {
                         IconButton(
                             onClick = {
