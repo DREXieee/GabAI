@@ -20,6 +20,8 @@ data class EscalationStatusDto(
     val dailyRoomUrl: String? = null,
     val patientMeetingToken: String? = null,
     val transferredDoctorClinic: ClinicDto? = null,
+    // Set once endorsed to a doctor: who they're with now.
+    val doctorName: String? = null,
     val callRequest: CallRequestDto? = null
 )
 

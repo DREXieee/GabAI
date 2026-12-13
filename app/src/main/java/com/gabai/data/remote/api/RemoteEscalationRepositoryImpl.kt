@@ -83,6 +83,7 @@ class RemoteEscalationRepositoryImpl(private val apiService: ApiService) : Escal
                     dailyRoomUrl = response.dailyRoomUrl,
                     patientMeetingToken = response.patientMeetingToken,
                     transferredDoctorClinic = response.transferredDoctorClinic?.toDomain(),
+                    doctorName = response.doctorName,
                     callRequest = response.callRequest?.toDomain()
                 )
             )

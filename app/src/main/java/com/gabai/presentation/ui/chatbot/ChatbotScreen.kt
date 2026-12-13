@@ -828,7 +828,8 @@ fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier) {
         // (not GabAI) wrote them.
         if (message.isStaff) {
             Text(
-                text = "${message.staffName ?: "GabAI staff"} · GabAI staff",
+                text = if (message.isDoctor) "${message.staffName ?: "Doctor"} · Doctor"
+                else "${message.staffName ?: "GabAI staff"} · GabAI staff",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.secondary,

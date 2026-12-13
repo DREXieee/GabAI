@@ -179,6 +179,13 @@ class ChatViewModel(
         if (handoffLoaded && !wasStaff && isStaff) {
             addNotice("${staffLabel(next?.staffName)} from the GabAI team joined the chat.")
         }
+        // Endorsed: the doctor takes over from the staff member.
+        if (handoffLoaded && wasStaff && isStaff && next?.isDoctor == true && previous?.isDoctor != true) {
+            addNotice(
+                "${staffLabel(previous?.staffName)} endorsed you to ${next.staffName ?: "a doctor"}, " +
+                    "a doctor working with GabAI. They'll reply here."
+            )
+        }
         val known = _messages.mapTo(HashSet()) { it.id }
         _messages.addAll(update.staffMessages.filter { it.id !in known })
         if (wasStaff && !isStaff) {
