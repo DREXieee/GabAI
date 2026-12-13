@@ -51,10 +51,35 @@ data class GabAIDashboardColors(
     val periwinkle: TileStyle,
     val mint: TileStyle,
     val ocean: TileStyle,
+    // The menu cards' original solid colors (see MenuGreen in Color.kt).
+    val menuGreen: TileStyle,
+    val menuIndigo: TileStyle,
+    val menuPink: TileStyle,
+    val menuCoral: TileStyle,
     val emergencyContainer: Color,
     val emergencyBorder: Color,
     val emergencyBadge: Color,
     val onEmergencyContainer: Color
+)
+
+// A solid card with white content and a translucent white icon badge -- how
+// the menu cards looked in the original palette.
+private fun solidMenuTile(fill: Color) = TileStyle(
+    container = fill,
+    badge = Color.White.copy(alpha = 0.22f),
+    onBadge = Color.White,
+    content = Color.White,
+    contentMuted = Color.White.copy(alpha = 0.85f)
+)
+
+// Dark mode's version: a deep fill of the same color, a bright badge (which
+// also tints the card's border), and near-white text.
+private fun darkMenuTile(fill: Color, badge: Color, onBadge: Color) = TileStyle(
+    container = fill,
+    badge = badge,
+    onBadge = onBadge,
+    content = DarkMenuTitle,
+    contentMuted = DarkMenuSubtitle
 )
 
 private val LightDashboard = GabAIDashboardColors(
@@ -62,6 +87,10 @@ private val LightDashboard = GabAIDashboardColors(
     periwinkle = TileStyle(LightTintPeriwinkle, TilePeriwinkle, Color.White, LightOnSurface, LightOnSurfaceVariant),
     mint = TileStyle(LightTintMint, TileMint, Color.White, LightOnSurface, LightOnSurfaceVariant),
     ocean = TileStyle(LightTintOcean, TileOcean, Color.White, LightOnSurface, LightOnSurfaceVariant),
+    menuGreen = solidMenuTile(MenuGreen),
+    menuIndigo = solidMenuTile(MenuIndigo),
+    menuPink = solidMenuTile(MenuPink),
+    menuCoral = solidMenuTile(MenuCoral),
     emergencyContainer = LightEmergencyContainer,
     emergencyBorder = LightEmergencyBorder,
     emergencyBadge = LightEmergencyBadge,
@@ -73,6 +102,10 @@ private val DarkDashboard = GabAIDashboardColors(
     periwinkle = TileStyle(DarkTintPeriwinkle, DarkSecondary, DarkOnSecondary, DarkOnSurface, DarkOnSurfaceVariant),
     mint = TileStyle(DarkTintMint, DarkTertiary, DarkOnTertiary, DarkOnSurface, DarkOnSurfaceVariant),
     ocean = TileStyle(DarkTintOcean, DarkBadgeOcean, DarkOnPrimary, DarkOnSurface, DarkOnSurfaceVariant),
+    menuGreen = darkMenuTile(DarkMenuGreenFill, DarkMenuGreenBadge, DarkMenuGreenOnBadge),
+    menuIndigo = darkMenuTile(DarkMenuIndigoFill, DarkMenuIndigoBadge, DarkMenuIndigoOnBadge),
+    menuPink = darkMenuTile(DarkMenuPinkFill, DarkMenuPinkBadge, DarkMenuPinkOnBadge),
+    menuCoral = darkMenuTile(DarkMenuCoralFill, DarkMenuCoralBadge, DarkMenuCoralOnBadge),
     emergencyContainer = DarkEmergencyContainer,
     emergencyBorder = DarkEmergencyBorder,
     emergencyBadge = DarkEmergencyBadge,
