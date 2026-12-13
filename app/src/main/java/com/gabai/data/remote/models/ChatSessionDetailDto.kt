@@ -12,7 +12,8 @@ data class ChatMessageDto(
     val createdAt: String
 )
 
-data class StaffNameDto(val displayName: String)
+// role: DOCTOR once the survivor was endorsed to a doctor (older backends omit it).
+data class StaffNameDto(val displayName: String, val role: String? = null)
 
 data class ChatSessionDetailDto(
     val id: String,
@@ -35,12 +36,15 @@ data class ChatHandoffDto(
     val status: String,
     // CLAIMED, IN_CALL or TRANSFERRED: a staff member is replying, not the AI.
     val staffHandling: Boolean,
-    val staffName: String?
+    // Whoever is with them: the staff member, or the doctor once endorsed.
+    val staffName: String?,
+    val staffRole: String? = null
 )
 
 data class StaffChatMessageDto(
     val id: String,
     val text: String,
     val createdAt: String,
-    val staffName: String?
+    val staffName: String?,
+    val staffRole: String? = null
 )

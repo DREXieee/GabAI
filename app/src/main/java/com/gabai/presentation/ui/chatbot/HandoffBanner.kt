@@ -82,7 +82,9 @@ fun HandoffBanner(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = if (handoff.staffHandling)
+                    text = if (handoff.staffHandling && handoff.isDoctor)
+                        "A doctor working with the GabAI team. GabAI's AI won't reply while they're with you."
+                    else if (handoff.staffHandling)
                         "A person from the GabAI team. GabAI's AI won't reply while they're with you."
                     else
                         "GabAI will keep replying until one joins this chat.",

@@ -84,7 +84,8 @@ class BackendChatRepositoryImpl(private val apiService: ApiService) : ChatReposi
                 isUser = message.sender == "USER",
                 crisisLevel = runCatching { CrisisLevel.valueOf(message.crisisLevel) }.getOrDefault(CrisisLevel.NONE),
                 isStaff = message.sender == "STAFF",
-                staffName = message.senderStaff?.displayName
+                staffName = message.senderStaff?.displayName,
+                isDoctor = message.senderStaff?.role == "DOCTOR"
             )
         }
     }
@@ -93,11 +94,18 @@ class BackendChatRepositoryImpl(private val apiService: ApiService) : ChatReposi
         val update = apiService.getChatHandoff(sessionId)
         return ChatHandoffUpdate(
             handoff = update.handoff?.let {
-                ChatHandoff(it.escalationId, it.status, it.staffHandling, it.staffName)
+                ChatHandoff(it.escalationId, it.status, it.staffHandling, it.staffName, it.staffRole == "DOCTOR")
             },
             callRequest = update.callRequest?.toDomain(),
             staffMessages = update.staffMessages.map {
-                ChatMessage(id = it.id, text = it.text, isUser = false, isStaff = true, staffName = it.staffName)
+                ChatMessage(
+                    id = it.id,
+                    text = it.text,
+                    isUser = false,
+                    isStaff = true,
+                    staffName = it.staffName,
+                    isDoctor = it.staffRole == "DOCTOR"
+                )
             }
         )
     }

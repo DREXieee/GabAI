@@ -325,7 +325,9 @@ private fun StatusCard(
             (status.status == RemoteEscalationStatus.CLAIMED || status.status == RemoteEscalationStatus.TRANSFERRED)
         ) {
             Button(onClick = { onOpenChat(chatSessionId) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Chat with ${status.claimedByStaffName ?: "a staff member"}")
+                val withWhom = status.doctorName.takeIf { status.status == RemoteEscalationStatus.TRANSFERRED }
+                    ?: status.claimedByStaffName ?: "a staff member"
+                Text("Chat with $withWhom")
             }
         }
 
@@ -394,7 +396,7 @@ private fun statusTitle(status: RemoteEscalationStatus): String = when (status) 
     RemoteEscalationStatus.PENDING -> "Waiting for a staff member"
     RemoteEscalationStatus.CLAIMED -> "Staff connected"
     RemoteEscalationStatus.IN_CALL -> "In a call"
-    RemoteEscalationStatus.TRANSFERRED -> "Referred to a doctor"
+    RemoteEscalationStatus.TRANSFERRED -> "Endorsed to a doctor"
     RemoteEscalationStatus.RESOLVED -> "Thank you for reaching out"
     RemoteEscalationStatus.ABANDONED -> "Request closed"
 }
@@ -403,7 +405,10 @@ private fun statusDescription(status: EscalationStatusUpdate): String = when (st
     RemoteEscalationStatus.PENDING -> "We've let our staff know. Someone will reach out shortly."
     RemoteEscalationStatus.CLAIMED -> "${status.claimedByStaffName ?: "A staff member"} has your request and can chat with you now."
     RemoteEscalationStatus.IN_CALL -> "You're connected with ${status.claimedByStaffName ?: "a staff member"}."
-    RemoteEscalationStatus.TRANSFERRED -> "${status.claimedByStaffName ?: "Staff"} has brought in a doctor for further support."
+    RemoteEscalationStatus.TRANSFERRED -> if (status.doctorName != null)
+        "${status.claimedByStaffName ?: "Our staff"} endorsed you to ${status.doctorName}, a doctor working with GabAI. They'll reply in your chat."
+    else
+        "${status.claimedByStaffName ?: "Our staff"} endorsed you to a doctor for further support."
     RemoteEscalationStatus.RESOLVED -> "This request has been marked resolved. We're here if you need to reach out again."
     RemoteEscalationStatus.ABANDONED -> "This request was closed. If you still need support, please use the resources above."
 }

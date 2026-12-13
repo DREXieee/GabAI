@@ -13,6 +13,8 @@ data class ChatMessage(
     // null if that account was removed).
     val isStaff: Boolean = false,
     val staffName: String? = null,
+    // A doctor the survivor was endorsed to, rather than GabAI staff.
+    val isDoctor: Boolean = false,
     // A line in the conversation saying a staff member joined or left it --
     // shown in the app only, never sent or saved.
     val isNotice: Boolean = false
@@ -24,7 +26,9 @@ data class ChatHandoff(
     val status: String,
     // A staff member is replying, not the AI.
     val staffHandling: Boolean,
-    val staffName: String?
+    val staffName: String?,
+    // Endorsed: a doctor has taken the chat over from the staff member.
+    val isDoctor: Boolean = false
 ) {
     val inCall: Boolean get() = status == "IN_CALL"
 }

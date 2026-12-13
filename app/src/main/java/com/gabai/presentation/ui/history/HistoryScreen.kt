@@ -173,7 +173,7 @@ private fun HistoryRow(
             title = "Support Request",
             subtitle = buildString {
                 append(formatFriendlyDateTime(item.date))
-                append(" • ${item.status.lowercase().replaceFirstChar(Char::uppercase)}")
+                append(" • ${escalationStatusLabel(item.status)}")
                 if (item.claimedByStaffName != null) append(" • ${item.claimedByStaffName}")
             }
         )
@@ -222,3 +222,7 @@ private data class HistoryRowContent(
     val title: String,
     val subtitle: String
 )
+
+private fun escalationStatusLabel(status: String): String =
+    if (status == "TRANSFERRED") "Endorsed to a doctor"
+    else status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)

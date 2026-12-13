@@ -17,6 +17,7 @@ data class EscalationStatusUpdate(
     val dailyRoomUrl: String? = null,
     val patientMeetingToken: String? = null,
     val transferredDoctorClinic: Clinic? = null,
+    val doctorName: String? = null,
     val callRequest: CallRequest? = null
 )
 
