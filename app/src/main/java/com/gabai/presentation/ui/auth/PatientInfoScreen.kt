@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -75,6 +76,8 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
     var emergencyContactRelationship by mutableStateOf(info?.emergencyContactRelationship.orEmpty())
     var emergencyContactNumber by mutableStateOf(info?.emergencyContactNumber.orEmpty())
     var medicalConditions by mutableStateOf(info?.medicalConditions.orEmpty())
+    val hasPrivacyConsent = info?.hasPrivacyConsent == true
+    var privacyConsent by mutableStateOf(false)
 
     val initialProvince = info?.province
     val initialCity = info?.city
@@ -84,6 +87,7 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
     fun isValid(isGuest: Boolean, isProfile: Boolean): Boolean =
         (!isGuest || (email.isNotBlank() && password.length >= 8)) &&
             (!isProfile || isGuest || displayName.isNotBlank()) &&
+            (hasPrivacyConsent || privacyConsent) &&
             lastName.isNotBlank() &&
             firstName.isNotBlank() &&
             birthDateMillis != null &&
@@ -109,7 +113,8 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
         emergencyContactRelationship = emergencyContactRelationship.trim(),
         emergencyContactNumber = emergencyContactNumber.trim(),
         medicalConditions = medicalConditions.trim().ifBlank { null },
-        displayName = if (includeDisplayName) displayName.trim() else null
+        displayName = if (includeDisplayName) displayName.trim() else null,
+        privacyConsent = if (hasPrivacyConsent) null else privacyConsent
     )
 
     fun toUpgradeRequest() = toRequest().let {
@@ -128,7 +133,8 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
             emergencyContactName = it.emergencyContactName,
             emergencyContactRelationship = it.emergencyContactRelationship,
             emergencyContactNumber = it.emergencyContactNumber,
-            medicalConditions = it.medicalConditions
+            medicalConditions = it.medicalConditions,
+            privacyConsent = it.privacyConsent
         )
     }
 }
@@ -444,6 +450,13 @@ private fun PatientInfoContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                if (!form.hasPrivacyConsent) {
+                    PrivacyConsent(
+                        checked = form.privacyConsent,
+                        onCheckedChange = { form.privacyConsent = it }
+                    )
+                }
+
                 if (savedMessage != null) {
                     Text(
                         text = savedMessage,
@@ -501,14 +514,14 @@ private fun PatientInfoContent(
                     }
                 }
 
-                Text(
-                    // Same conservative wording the old registration screen used:
-                    // no formal compliance claim without a legal review behind it.
-                    text = "Your information is kept confidential and is not shared with third parties. " +
-                        "Only verified GabAI staff and doctors can see it.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (form.hasPrivacyConsent) {
+                    Text(
+                        text = "Your information is kept confidential and is not shared with third parties. " +
+                            "Only verified GabAI staff and doctors can see it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(Dimens.SpaceM))
             }
@@ -524,6 +537,59 @@ private fun PatientInfoContent(
                 isDatePickerOpen = false
             }
         )
+    }
+}
+
+// What the patient agrees to before their details are saved. Plain,
+// conservative wording: no formal compliance claim without a legal review
+// behind it. Keep in step with gabai-web's PatientInfoGate and bump
+// PRIVACY_CONSENT_VERSION in gabai-backend when it changes.
+private val PRIVACY_POINTS = listOf(
+    "What we collect: the details on this form, including your medical conditions, and what you share in your chats.",
+    "Why: so GabAI can support you, and so GabAI staff and doctors can care for you and hold your consultations.",
+    "Who can see it: only verified GabAI staff and doctors. It isn't shared with third parties.",
+    "Your emergency contact may be reached if you need urgent help."
+)
+
+@Composable
+private fun PrivacyConsent(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(Dimens.SpaceM),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXS)
+        ) {
+            Text(
+                text = "Your privacy",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            PRIVACY_POINTS.forEach { point ->
+                Text(
+                    text = "• $point",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Checkbox),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(checked = checked, onCheckedChange = null)
+                Spacer(modifier = Modifier.width(Dimens.SpaceXS))
+                Text(
+                    text = "I agree to GabAI collecting and using my personal and health information as described above.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
     }
 }
 

@@ -21,7 +21,9 @@ data class PatientInfoRequest(
     val emergencyContactNumber: String,
     val medicalConditions: String? = null,
     // Only sent when editing the profile; the nickname stays as is otherwise.
-    val displayName: String? = null
+    val displayName: String? = null,
+    // True when they tick the privacy consent; only needed until they have once.
+    val privacyConsent: Boolean? = null
 )
 
 // A guest registering to book a consultation: the patient details plus an
@@ -41,13 +43,16 @@ data class UpgradeGuestRequest(
     val emergencyContactName: String,
     val emergencyContactRelationship: String,
     val emergencyContactNumber: String,
-    val medicalConditions: String? = null
+    val medicalConditions: String? = null,
+    val privacyConsent: Boolean? = null
 )
 
 data class PatientInfoDto(
     val displayName: String? = null,
     // False for guests and Google-only accounts: no password to change.
     val hasPassword: Boolean = false,
+    // Whether they've agreed to the privacy notice; the form hides it after.
+    val hasPrivacyConsent: Boolean = false,
     val email: String? = null,
     val lastName: String? = null,
     val firstName: String? = null,
