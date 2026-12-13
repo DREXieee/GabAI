@@ -33,6 +33,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -84,6 +85,12 @@ private const val SPEECH_GRACE_MS = 800L
 private const val MAX_RECORDING_MS = 60_000L
 private const val AMPLITUDE_POLL_INTERVAL_MS = 150L
 
+// How often the chat checks whether a staff member has taken it over (and for
+// their messages): often while it's in an escalation, rarely otherwise, since
+// a request made from another screen can still land here.
+private const val HANDOFF_ACTIVE_POLL_MS = 4_000L
+private const val HANDOFF_IDLE_POLL_MS = 15_000L
+
 private enum class SpeechPlaybackState { IDLE, PREPARING, PLAYING, PAUSED }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,7 +120,17 @@ fun ChatbotScreen(
     val speechLoadingId by viewModel.speechLoadingId.collectAsState()
     val isLoadingSession by viewModel.isLoadingSession.collectAsState()
     val sessionError by viewModel.sessionError.collectAsState()
+    val handoff by viewModel.handoff.collectAsState()
     val listState = rememberLazyListState()
+
+    // Only while this screen is showing: leaving it ends the loop.
+    LaunchedEffect(sessionId) {
+        if (sessionId == null) return@LaunchedEffect
+        while (true) {
+            viewModel.refreshHandoff()
+            delay(if (viewModel.handoff.value != null) HANDOFF_ACTIVE_POLL_MS else HANDOFF_IDLE_POLL_MS)
+        }
+    }
     var showHotlines by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
@@ -391,6 +408,19 @@ fun ChatbotScreen(
                 // the keyboard instead of shrinking to stay visible above it.
                 .imePadding()
         ) {
+            handoff?.let { current ->
+                HandoffBanner(
+                    handoff = current,
+                    // The request screen is what joins the call (it holds the join token).
+                    onJoinCall = {
+                        navController?.navigate(
+                            Routes.escalationRoute(crisisLevel, current.escalationId, sessionId)
+                        )
+                    },
+                    modifier = Modifier.padding(top = Dimens.SpaceXS)
+                )
+            }
+
             // Messages List
             LazyColumn(
                 state = listState,
@@ -407,8 +437,20 @@ fun ChatbotScreen(
                             placementSpec = tween(300)
                         )
                     ) {
-                        ChatBubble(message = message)
-                        if (!message.isUser) {
+                        if (message.isNotice) {
+                            Text(
+                                text = message.text,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = Dimens.SpaceM, vertical = Dimens.SpaceXXS)
+                            )
+                        } else {
+                            ChatBubble(message = message)
+                        }
+                        if (!message.isUser && !message.isStaff && !message.isNotice) {
                             ListenButton(
                                 state = when {
                                     speechLoadingId == message.id -> ListenState.LOADING
@@ -434,8 +476,9 @@ fun ChatbotScreen(
                 }
             }
 
+            // Not while a staff member has the chat: GabAI isn't the one replying.
             AnimatedVisibility(
-                visible = isTyping,
+                visible = isTyping && handoff?.staffHandling != true,
                 enter = fadeIn(tween(200)),
                 exit = fadeOut(tween(150))
             ) {
@@ -444,8 +487,11 @@ fun ChatbotScreen(
 
             // Emergency Warning - only escalates for the rest of this chat session,
             // never silently cleared by a later, calmer message.
+            // Once the chat is in an escalation the banner says who's coming, so
+            // the MODERATE card would only repeat it; SEVERE keeps its hotlines.
             AnimatedVisibility(
-                visible = crisisLevel != CrisisLevel.NONE,
+                visible = crisisLevel != CrisisLevel.NONE &&
+                    !(crisisLevel == CrisisLevel.MODERATE && handoff != null),
                 enter = fadeIn(tween(400, easing = FastOutSlowInEasing)) +
                     expandVertically(tween(400, easing = FastOutSlowInEasing)),
                 exit = fadeOut(tween(250)) + shrinkVertically(tween(250))
@@ -697,18 +743,30 @@ fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier) {
     else
         Dimens.ChatBubbleMaxWidthWide
 
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start
+        horizontalAlignment = if (message.isUser) Alignment.End else Alignment.Start
     ) {
+        // A staff member's messages are named, so it's always clear a person
+        // (not GabAI) wrote them.
+        if (message.isStaff) {
+            Text(
+                text = "${message.staffName ?: "GabAI staff"} · GabAI staff",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(horizontal = Dimens.SpaceXXS, vertical = Dimens.SpaceXXS)
+            )
+        }
         Box(
             modifier = Modifier
                 .widthIn(max = maxBubbleWidth)
                 .background(
-                    color = if (message.isUser)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        MaterialTheme.colorScheme.surfaceVariant,
+                    color = when {
+                        message.isUser -> MaterialTheme.colorScheme.primary
+                        message.isStaff -> MaterialTheme.colorScheme.secondaryContainer
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    },
                     shape = RoundedCornerShape(
                         topStart = if (message.isUser) Dimens.SpaceM else Dimens.SpaceXXS,
                         topEnd = if (message.isUser) Dimens.SpaceXXS else Dimens.SpaceM,
@@ -722,6 +780,13 @@ fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier) {
                 Text(
                     text = message.text,
                     color = MaterialTheme.colorScheme.onPrimary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else if (message.isStaff) {
+                // Plain text: staff type it themselves, it isn't markdown.
+                Text(
+                    text = message.text,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {

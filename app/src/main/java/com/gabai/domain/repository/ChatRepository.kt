@@ -1,5 +1,6 @@
 package com.gabai.domain.repository
 
+import com.gabai.domain.model.ChatHandoffUpdate
 import com.gabai.domain.model.ChatMessage
 import com.gabai.domain.model.CrisisAssessment
 import com.gabai.domain.model.Emotion
@@ -11,6 +12,8 @@ interface ChatRepository {
     suspend fun sendMessage(userInput: String): CrisisAssessment
     // Loads a past session's messages and makes it the one sendMessage continues.
     suspend fun resumeSession(sessionId: String): List<ChatMessage>
+    // Whether a staff member has taken the session over, and their messages.
+    suspend fun handoffUpdate(sessionId: String): ChatHandoffUpdate
     // The next sendMessage opens a new session.
     suspend fun startNewSession()
     // Emotions tagged in the patient's recent messages, most frequent first.

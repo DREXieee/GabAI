@@ -9,6 +9,8 @@ data class CreateEscalationRequest(
 
 data class EscalationStatusDto(
     val id: String,
+    // The chat a staff member takes over once they claim the request.
+    val chatSessionId: String? = null,
     val status: String,
     val crisisLevel: String,
     val claimedByStaffName: String?,

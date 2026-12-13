@@ -30,6 +30,7 @@ class RemoteEscalationRepositoryImpl(private val apiService: ApiService) : Escal
             emit(
                 EscalationStatusUpdate(
                     id = response.id,
+                    chatSessionId = response.chatSessionId,
                     status = status,
                     crisisLevel = crisisLevel,
                     claimedByStaffName = response.claimedByStaffName,

@@ -4,6 +4,8 @@ import android.util.Base64
 import android.util.Log
 import com.gabai.BuildConfig
 import com.gabai.domain.model.AssessmentSource
+import com.gabai.domain.model.ChatHandoff
+import com.gabai.domain.model.ChatHandoffUpdate
 import com.gabai.domain.model.ChatMessage
 import com.gabai.domain.model.CrisisAssessment
 import com.gabai.domain.model.CrisisLevel
@@ -54,7 +56,8 @@ class BackendChatRepositoryImpl(private val apiService: ApiService) : ChatReposi
                 source = AssessmentSource.REMOTE_MODEL,
                 sessionId = response.sessionId,
                 escalationId = response.escalationId,
-                emotion = Emotion.fromWire(response.emotion)
+                emotion = Emotion.fromWire(response.emotion),
+                handledByStaff = response.handledByStaff
             )
         } catch (e: CancellationException) {
             throw e
@@ -79,9 +82,23 @@ class BackendChatRepositoryImpl(private val apiService: ApiService) : ChatReposi
                 id = message.id,
                 text = message.text,
                 isUser = message.sender == "USER",
-                crisisLevel = runCatching { CrisisLevel.valueOf(message.crisisLevel) }.getOrDefault(CrisisLevel.NONE)
+                crisisLevel = runCatching { CrisisLevel.valueOf(message.crisisLevel) }.getOrDefault(CrisisLevel.NONE),
+                isStaff = message.sender == "STAFF",
+                staffName = message.senderStaff?.displayName
             )
         }
+    }
+
+    override suspend fun handoffUpdate(sessionId: String): ChatHandoffUpdate {
+        val update = apiService.getChatHandoff(sessionId)
+        return ChatHandoffUpdate(
+            handoff = update.handoff?.let {
+                ChatHandoff(it.escalationId, it.status, it.staffHandling, it.staffName)
+            },
+            staffMessages = update.staffMessages.map {
+                ChatMessage(id = it.id, text = it.text, isUser = false, isStaff = true, staffName = it.staffName)
+            }
+        )
     }
 
     override suspend fun startNewSession() = sendLock.withLock {

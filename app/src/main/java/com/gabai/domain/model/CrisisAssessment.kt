@@ -10,7 +10,9 @@ data class CrisisAssessment(
     val sessionId: String? = null,
     val escalationId: String? = null,
     // What the backend's AI read in the message; null when it didn't answer.
-    val emotion: Emotion? = null
+    val emotion: Emotion? = null,
+    // A staff member has the chat: there is no AI reply to show.
+    val handledByStaff: Boolean = false
 )
 
 enum class AssessmentSource { LOCAL_KEYWORD, REMOTE_MODEL, FALLBACK }
