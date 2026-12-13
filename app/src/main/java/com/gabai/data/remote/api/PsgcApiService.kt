@@ -7,7 +7,7 @@ import retrofit2.http.Path
 
 // NCR has no province level in the PSGC hierarchy -- its cities sit directly
 // under the region, so "Metro Manila" is synthesized as a pseudo-province in
-// the UI (see RegistrationScreen.kt) using this region code + the
+// the UI (see LocationFields.kt) using this region code + the
 // regions/{code}/cities-municipalities/ endpoint instead of the provinces one.
 const val PSGC_NCR_REGION_CODE = "130000000"
 

@@ -1,11 +1,64 @@
 package com.gabai.data.remote.models
 
-data class RegisterRequest(
+data class GuestSignInRequest(
+    val displayName: String
+)
+
+// The details a patient gives before their first consultation. birthDate is
+// YYYY-MM-DD; sexAtBirth is "MALE" or "FEMALE".
+data class PatientInfoRequest(
+    val lastName: String,
+    val firstName: String,
+    val middleName: String?,
+    val birthDate: String,
+    val sexAtBirth: String,
+    val address: String,
+    val province: String,
+    val city: String,
+    val contactNumber: String,
+    val emergencyContactName: String,
+    val emergencyContactRelationship: String,
+    val emergencyContactNumber: String
+)
+
+// A guest registering to book a consultation: the patient details plus an
+// email and password. Their nickname is kept.
+data class UpgradeGuestRequest(
     val email: String,
     val password: String,
-    val displayName: String,
-    val province: String?,
-    val city: String?
+    val lastName: String,
+    val firstName: String,
+    val middleName: String?,
+    val birthDate: String,
+    val sexAtBirth: String,
+    val address: String,
+    val province: String,
+    val city: String,
+    val contactNumber: String,
+    val emergencyContactName: String,
+    val emergencyContactRelationship: String,
+    val emergencyContactNumber: String
+)
+
+data class PatientInfoDto(
+    val email: String? = null,
+    val lastName: String? = null,
+    val firstName: String? = null,
+    val middleName: String? = null,
+    val birthDate: String? = null,
+    val sexAtBirth: String? = null,
+    val address: String? = null,
+    val province: String? = null,
+    val city: String? = null,
+    val contactNumber: String? = null,
+    val emergencyContactName: String? = null,
+    val emergencyContactRelationship: String? = null,
+    val emergencyContactNumber: String? = null,
+    val needsPatientInfo: Boolean = true
+)
+
+data class PatientInfoResponse(
+    val info: PatientInfoDto
 )
 
 data class LoginRequest(
@@ -42,7 +95,13 @@ data class UserDto(
     val city: String? = null,
     // True until a patient answers the pre-evaluation. Null when the backend
     // didn't send it (older backend), which the app treats as "check".
-    val needsPreEvaluation: Boolean? = null
+    val needsPreEvaluation: Boolean? = null,
+    // A guest has only a nickname (no email or password) and must register
+    // before booking a consultation.
+    val isGuest: Boolean = false,
+    // True while a patient hasn't given the details asked for before their
+    // first consultation. Null when the backend didn't send it (older backend).
+    val needsPatientInfo: Boolean? = null
 )
 
 data class UpdateLocationResponse(

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +32,8 @@ import com.gabai.domain.model.CrisisLevel
 import com.gabai.presentation.ui.auth.CompleteProfileScreen
 import com.gabai.presentation.ui.auth.ForgotPasswordScreen
 import com.gabai.presentation.ui.auth.LoginScreen
-import com.gabai.presentation.ui.auth.RegistrationScreen
+import com.gabai.presentation.ui.auth.PatientInfoScreen
+import com.gabai.presentation.ui.auth.WelcomeScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.gabai.presentation.ui.call.CallScreen
@@ -56,8 +58,9 @@ private const val ARG_TOKEN = "token"
 private const val ARG_WELLNESS_ITEM_ID = "itemId"
 private const val ARG_CONSULTATION_ID = "consultationId"
 
-// Navigation routes. The chat is the app's home: login, registration and a
-// restored session all land on CHATBOT -- by way of PRE_EVALUATION until a
+// Navigation routes. AUTH is the welcome screen (continue as a guest, log in,
+// or Google). The chat is the app's home: signing in and a restored session
+// all land on CHATBOT -- by way of PRE_EVALUATION until a
 // patient has answered it -- and the logo in its top bar opens DASHBOARD (the
 // menu) on top of it.
 object Routes {
@@ -153,7 +156,7 @@ fun GabAINavGraph(
 
     // NavHost needs a startDestination up front, so resolve it from the stored
     // session before composing the graph at all -- without this, every cold
-    // start unconditionally rendered RegistrationScreen even with a perfectly
+    // start unconditionally rendered the auth screen even with a perfectly
     // valid saved session, which looked exactly like an automatic logout.
     var startDestination by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
@@ -214,10 +217,10 @@ fun GabAINavGraph(
                 slideOutHorizontally(tween(350, easing = MotionEasing)) { it / 8 }
         }
     ) {
-        // Auth screen (Registration)
+        // Welcome screen: nickname + continue as guest, log in, or Google
         composable(Routes.AUTH) {
-            RegistrationScreen(
-                onRegistrationComplete = { needsLocation -> goAfterSignIn(needsLocation) },
+            WelcomeScreen(
+                onSignedIn = { needsLocation -> goAfterSignIn(needsLocation) },
                 onNavigateToLogin = { navController.navigate(Routes.LOGIN) }
             )
         }
@@ -226,7 +229,7 @@ fun GabAINavGraph(
         composable(Routes.LOGIN) {
             LoginScreen(
                 onLoginComplete = { needsLocation -> goAfterSignIn(needsLocation) },
-                onNavigateToRegister = { navController.popBackStack() },
+                onNavigateBack = { navController.popBackStack() },
                 onNavigateToForgotPassword = { navController.navigate(Routes.FORGOT_PASSWORD) }
             )
         }
@@ -303,11 +306,15 @@ fun GabAINavGraph(
 
         // Consultation screens
         composable(Routes.CONSULTATION) {
-            ConsultationListScreen(navController = navController)
+            ConsultationGate(authStore = authStore, onNavigateBack = { navController.popBackStack() }) {
+                ConsultationListScreen(navController = navController)
+            }
         }
 
         composable(Routes.CONSULTATION_BOOKING) {
-            ConsultationBookingScreen(navController = navController)
+            ConsultationGate(authStore = authStore, onNavigateBack = { navController.popBackStack() }) {
+                ConsultationBookingScreen(navController = navController)
+            }
         }
 
         composable(
@@ -345,5 +352,25 @@ fun GabAINavGraph(
             val itemId = backStackEntry.arguments?.getString(ARG_WELLNESS_ITEM_ID).orEmpty()
             WellnessDetailScreen(itemId = itemId, navController = navController)
         }
+    }
+}
+
+// Consultations need a registered account with the patient's details filled
+// in. Until then -- a guest, or an older account missing them -- this shows
+// PatientInfoScreen in place of the screen asked for. Saving the details
+// updates the stored session, which swaps the real screen in, so every
+// button can keep navigating to the consultation routes directly.
+@Composable
+private fun ConsultationGate(
+    authStore: AuthSessionStore,
+    onNavigateBack: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val session by authStore.session.collectAsState(initial = null)
+    val current = session ?: return
+    if (!current.isGuest && current.needsPatientInfo == false) {
+        content()
+    } else {
+        PatientInfoScreen(isGuest = current.isGuest, onNavigateBack = onNavigateBack)
     }
 }

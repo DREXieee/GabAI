@@ -20,6 +20,8 @@ private val KEY_USER_ID = stringPreferencesKey("user_id")
 private val KEY_EMAIL = stringPreferencesKey("email")
 private val KEY_DISPLAY_NAME = stringPreferencesKey("display_name")
 private val KEY_NEEDS_PRE_EVALUATION = booleanPreferencesKey("needs_pre_evaluation")
+private val KEY_IS_GUEST = booleanPreferencesKey("is_guest")
+private val KEY_NEEDS_PATIENT_INFO = booleanPreferencesKey("needs_patient_info")
 
 data class StoredSession(
     val accessToken: String,
@@ -29,7 +31,12 @@ data class StoredSession(
     val displayName: String,
     // Null when unknown (a session saved before the pre-evaluation existed):
     // PreEvaluationScreen then asks the backend.
-    val needsPreEvaluation: Boolean?
+    val needsPreEvaluation: Boolean?,
+    // Signed in with only a nickname; see UserDto.isGuest.
+    val isGuest: Boolean,
+    // Null when unknown (a session saved before this existed): the
+    // consultations gate then asks the backend.
+    val needsPatientInfo: Boolean?
 )
 
 class AuthSessionStore(private val context: Context) {
@@ -42,6 +49,13 @@ class AuthSessionStore(private val context: Context) {
             prefs[KEY_USER_ID] = auth.user.id
             prefs[KEY_EMAIL] = auth.user.email
             prefs[KEY_DISPLAY_NAME] = auth.user.displayName
+            prefs[KEY_IS_GUEST] = auth.user.isGuest
+            val needsPatientInfo = auth.user.needsPatientInfo
+            if (needsPatientInfo != null) {
+                prefs[KEY_NEEDS_PATIENT_INFO] = needsPatientInfo
+            } else {
+                prefs.remove(KEY_NEEDS_PATIENT_INFO)
+            }
             val needsPreEvaluation = auth.user.needsPreEvaluation
             if (needsPreEvaluation != null) {
                 prefs[KEY_NEEDS_PRE_EVALUATION] = needsPreEvaluation
@@ -53,6 +67,10 @@ class AuthSessionStore(private val context: Context) {
 
     suspend fun markPreEvaluationDone() {
         context.authDataStore.edit { it[KEY_NEEDS_PRE_EVALUATION] = false }
+    }
+
+    suspend fun markPatientInfoDone() {
+        context.authDataStore.edit { it[KEY_NEEDS_PATIENT_INFO] = false }
     }
 
     suspend fun clearSession() {
@@ -68,7 +86,9 @@ class AuthSessionStore(private val context: Context) {
             userId = prefs[KEY_USER_ID].orEmpty(),
             email = prefs[KEY_EMAIL].orEmpty(),
             displayName = prefs[KEY_DISPLAY_NAME].orEmpty(),
-            needsPreEvaluation = prefs[KEY_NEEDS_PRE_EVALUATION]
+            needsPreEvaluation = prefs[KEY_NEEDS_PRE_EVALUATION],
+            isGuest = prefs[KEY_IS_GUEST] ?: false,
+            needsPatientInfo = prefs[KEY_NEEDS_PATIENT_INFO]
         )
     }
 
