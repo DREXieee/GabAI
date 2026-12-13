@@ -54,7 +54,20 @@ class RemoteEscalationRepositoryImpl(private val apiService: ApiService) : Escal
 
     override fun observeEscalationStatus(escalationId: String): Flow<EscalationStatusUpdate> = flow {
         while (true) {
-            val response = apiService.getEscalationStatus(escalationId)
+            // A dropped request (network change, a server restart mid-deploy)
+            // is skipped and retried on the next tick. Ending the poll instead
+            // froze the screen on its last status -- e.g. "Staff connected"
+            // after the case had been resolved or returned to the queue.
+            val response = try {
+                apiService.getEscalationStatus(escalationId)
+            } catch (e: IOException) {
+                delay(POLL_INTERVAL_MS)
+                continue
+            } catch (e: HttpException) {
+                if (e.code() < 500) throw e
+                delay(POLL_INTERVAL_MS)
+                continue
+            }
             val status = runCatching { RemoteEscalationStatus.valueOf(response.status) }
                 .getOrDefault(RemoteEscalationStatus.PENDING)
             val crisisLevel = runCatching { CrisisLevel.valueOf(response.crisisLevel) }
