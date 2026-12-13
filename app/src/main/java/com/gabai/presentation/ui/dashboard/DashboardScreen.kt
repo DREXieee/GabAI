@@ -198,7 +198,7 @@ fun DashboardScreen(
                                 title = "Talk to GabAI",
                                 description = "Your initial consultation with GabAI, any time",
                                 icon = R.drawable.ic_lucide_messages_square,
-                                style = tiles.teal,
+                                style = tiles.menuGreen,
                                 onClick = {
                                     // Chat is the root screen, so it is normally already
                                     // underneath this one -- return to it (keeping its
@@ -216,7 +216,7 @@ fun DashboardScreen(
                                 title = "History",
                                 description = "View your past sessions",
                                 icon = R.drawable.ic_lucide_history,
-                                style = tiles.ocean,
+                                style = tiles.menuCoral,
                                 onClick = { navController?.navigate(Routes.HISTORY) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -232,7 +232,7 @@ fun DashboardScreen(
                                 title = "Consultations",
                                 description = "Book a live video visit with a professional",
                                 icon = R.drawable.ic_lucide_stethoscope,
-                                style = tiles.periwinkle,
+                                style = tiles.menuIndigo,
                                 onClick = { navController?.navigate(Routes.CONSULTATION) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -243,7 +243,7 @@ fun DashboardScreen(
                                 title = "Wellness for Betterness",
                                 description = "Let's calm yourself",
                                 icon = R.drawable.ic_lucide_flower_2,
-                                style = tiles.mint,
+                                style = tiles.menuPink,
                                 onClick = { navController?.navigate(Routes.WELLNESS) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -260,7 +260,7 @@ fun DashboardScreen(
                         title = "Nearest Clinics",
                         description = "Get referred to a nearby participating clinic",
                         icon = R.drawable.ic_lucide_map_pin,
-                        style = tiles.teal,
+                        style = tiles.menuGreen,
                         onClick = { navController?.navigate(Routes.NEAREST_CLINICS) },
                         modifier = Modifier
                             .fillMaxWidth()

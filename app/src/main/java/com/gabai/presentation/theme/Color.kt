@@ -44,6 +44,37 @@ val DarkTintMint = Color(0xFF163A30)
 val DarkTintOcean = Color(0xFF14324A)
 val DarkBadgeOcean = Color(0xFF7CC4E0)
 
+// The menu (dashboard) cards keep the app's original palette: solid
+// green/indigo/pink/coral cards with white content, as before the theme moved
+// to the logo's colors. Menu cards only -- the rest of the app uses the logo
+// palette above.
+val MenuGreen = Color(0xFF3CB878)
+val MenuIndigo = Color(0xFF5C6EDB)
+val MenuPink = Color(0xFFF0568C)
+val MenuCoral = Color(0xFFED9455)
+
+// Dark mode: the same four colors as deep, muted card fills (bright fills
+// glow on a navy background), each with a bright icon badge and a thin border
+// in that badge color so every card keeps its color identity.
+val DarkMenuGreenFill = Color(0xFF163B2C)
+val DarkMenuIndigoFill = Color(0xFF1F2752)
+val DarkMenuPinkFill = Color(0xFF43182C)
+val DarkMenuCoralFill = Color(0xFF3D2618)
+
+val DarkMenuGreenBadge = Color(0xFF6FD9A3)
+val DarkMenuIndigoBadge = Color(0xFF9AA4EE)
+val DarkMenuPinkBadge = Color(0xFFF48CB0)
+val DarkMenuCoralBadge = Color(0xFFF2A770)
+
+// Dark icon on each bright badge.
+val DarkMenuGreenOnBadge = Color(0xFF0D3D25)
+val DarkMenuIndigoOnBadge = Color(0xFF23285F)
+val DarkMenuPinkOnBadge = Color(0xFF4A1027)
+val DarkMenuCoralOnBadge = Color(0xFF4A2A0F)
+
+val DarkMenuTitle = Color(0xFFF8FAFC)
+val DarkMenuSubtitle = Color(0xFFE2E8F0)
+
 // Emergency Support card: a warm red tint with a red border and a solid red
 // icon badge, so it reads as urgent at a glance without shouting.
 val LightEmergencyContainer = Color(0xFFFDE7E4)
