@@ -487,8 +487,11 @@ fun ChatbotScreen(
 
             // Emergency Warning - only escalates for the rest of this chat session,
             // never silently cleared by a later, calmer message.
+            // Once the chat is in an escalation the banner says who's coming, so
+            // the MODERATE card would only repeat it; SEVERE keeps its hotlines.
             AnimatedVisibility(
-                visible = crisisLevel != CrisisLevel.NONE,
+                visible = crisisLevel != CrisisLevel.NONE &&
+                    !(crisisLevel == CrisisLevel.MODERATE && handoff != null),
                 enter = fadeIn(tween(400, easing = FastOutSlowInEasing)) +
                     expandVertically(tween(400, easing = FastOutSlowInEasing)),
                 exit = fadeOut(tween(250)) + shrinkVertically(tween(250))
