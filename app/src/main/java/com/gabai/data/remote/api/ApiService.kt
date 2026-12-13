@@ -13,6 +13,8 @@ import com.gabai.data.remote.models.ConsultationDto
 import com.gabai.data.remote.models.ConsultationStatusDto
 import com.gabai.data.remote.models.ConsultationsResponse
 import com.gabai.data.remote.models.CreateEscalationRequest
+import com.gabai.data.remote.models.CallRequestDto
+import com.gabai.data.remote.models.CreateCallRequestBody
 import com.gabai.data.remote.models.EscalationStatusDto
 import com.gabai.data.remote.models.ForgotPasswordRequest
 import com.gabai.data.remote.models.ForgotPasswordResponse
@@ -86,6 +88,18 @@ interface ApiService {
 
     @GET("api/escalations/{id}/status")
     suspend fun getEscalationStatus(@Path("id") id: String): EscalationStatusDto
+
+    @POST("api/escalations/{id}/call-requests")
+    suspend fun requestCall(@Path("id") escalationId: String, @Body body: CreateCallRequestBody): CallRequestDto
+
+    @POST("api/call-requests/{id}/accept")
+    suspend fun acceptCallRequest(@Path("id") id: String)
+
+    @POST("api/call-requests/{id}/decline")
+    suspend fun declineCallRequest(@Path("id") id: String)
+
+    @POST("api/call-requests/{id}/cancel")
+    suspend fun cancelCallRequest(@Path("id") id: String)
 
     @GET("api/consultations/slots")
     suspend fun listOpenSlots(@Query("doctorId") doctorId: String? = null): OpenSlotsResponse

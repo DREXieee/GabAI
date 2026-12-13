@@ -1,5 +1,6 @@
 package com.gabai.domain.repository
 
+import com.gabai.domain.model.CallRequest
 import com.gabai.domain.model.Clinic
 import com.gabai.domain.model.CrisisLevel
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +16,8 @@ data class EscalationStatusUpdate(
     val claimedByStaffName: String?,
     val dailyRoomUrl: String? = null,
     val patientMeetingToken: String? = null,
-    val transferredDoctorClinic: Clinic? = null
+    val transferredDoctorClinic: Clinic? = null,
+    val callRequest: CallRequest? = null
 )
 
 interface EscalationRepository {
@@ -24,4 +26,13 @@ interface EscalationRepository {
 
     /** Polls the backend until the escalation resolves; emits every status change along the way. */
     fun observeEscalationStatus(escalationId: String): Flow<EscalationStatusUpdate>
+
+    // Calls start only when the patient wants one. Each throws
+    // CallRequestException with the server's reason when refused.
+    suspend fun requestCall(escalationId: String, audioOnly: Boolean)
+    suspend fun acceptCallRequest(requestId: String)
+    suspend fun declineCallRequest(requestId: String)
+    suspend fun cancelCallRequest(requestId: String)
 }
+
+class CallRequestException(message: String) : Exception(message)

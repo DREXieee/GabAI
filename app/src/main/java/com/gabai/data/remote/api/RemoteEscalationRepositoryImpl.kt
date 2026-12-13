@@ -1,6 +1,13 @@
 package com.gabai.data.remote.api
 
+import com.gabai.data.remote.models.CallRequestDto
+import com.gabai.data.remote.models.CreateCallRequestBody
 import com.gabai.data.remote.models.CreateEscalationRequest
+import com.gabai.domain.model.CallRequest
+import com.gabai.domain.repository.CallRequestException
+import org.json.JSONObject
+import retrofit2.HttpException
+import java.io.IOException
 import com.gabai.domain.model.CrisisLevel
 import com.gabai.domain.repository.EscalationRepository
 import com.gabai.domain.repository.EscalationStatusUpdate
@@ -13,6 +20,32 @@ private const val POLL_INTERVAL_MS = 3000L
 private val TERMINAL_STATUSES = setOf(RemoteEscalationStatus.RESOLVED, RemoteEscalationStatus.ABANDONED)
 
 class RemoteEscalationRepositoryImpl(private val apiService: ApiService) : EscalationRepository {
+
+    override suspend fun requestCall(escalationId: String, audioOnly: Boolean) = withServerReason {
+        apiService.requestCall(escalationId, CreateCallRequestBody(if (audioOnly) "AUDIO" else "VIDEO"))
+        Unit
+    }
+
+    override suspend fun acceptCallRequest(requestId: String) = withServerReason { apiService.acceptCallRequest(requestId) }
+
+    override suspend fun declineCallRequest(requestId: String) = withServerReason { apiService.declineCallRequest(requestId) }
+
+    override suspend fun cancelCallRequest(requestId: String) = withServerReason { apiService.cancelCallRequest(requestId) }
+
+    // A refused request (e.g. it already expired) carries {"error": "..."},
+    // which is worth showing as is; anything else gets a generic message.
+    private suspend fun withServerReason(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: HttpException) {
+            val reason = runCatching {
+                JSONObject(e.response()?.errorBody()?.string().orEmpty()).getString("error")
+            }.getOrNull()
+            throw CallRequestException(reason ?: "Couldn't reach GabAI. Please try again.")
+        } catch (e: IOException) {
+            throw CallRequestException("Couldn't reach GabAI. Please try again.")
+        }
+    }
 
     override suspend fun requestHumanSupport(sessionId: String?, crisisLevel: CrisisLevel): String {
         val response = apiService.createEscalation(CreateEscalationRequest(sessionId, crisisLevel.name))
@@ -36,7 +69,8 @@ class RemoteEscalationRepositoryImpl(private val apiService: ApiService) : Escal
                     claimedByStaffName = response.claimedByStaffName,
                     dailyRoomUrl = response.dailyRoomUrl,
                     patientMeetingToken = response.patientMeetingToken,
-                    transferredDoctorClinic = response.transferredDoctorClinic?.toDomain()
+                    transferredDoctorClinic = response.transferredDoctorClinic?.toDomain(),
+                    callRequest = response.callRequest?.toDomain()
                 )
             )
 
@@ -45,3 +79,10 @@ class RemoteEscalationRepositoryImpl(private val apiService: ApiService) : Escal
         }
     }
 }
+
+fun CallRequestDto.toDomain() = CallRequest(
+    id = id,
+    fromStaff = requestedBy == "STAFF",
+    audioOnly = mode == "AUDIO",
+    fallback = fallback
+)
