@@ -204,7 +204,7 @@ fun EscalationScreen(
                         callRequestPanel = {
                             // The hotlines are already on this screen.
                             CallRequestPanel(
-                                staffName = currentStatus.claimedByStaffName,
+                                staffName = currentStatus.doctorName ?: currentStatus.claimedByStaffName,
                                 callRequest = currentStatus.callRequest,
                                 busy = callActionBusy,
                                 error = callActionError,
@@ -315,7 +315,9 @@ private fun StatusCard(
             }
         }
 
-        if (status.status == RemoteEscalationStatus.PENDING || status.status == RemoteEscalationStatus.CLAIMED) {
+        // Once endorsed, only the doctor's own call request shows (to accept or decline).
+        val doctorAsking = status.status == RemoteEscalationStatus.TRANSFERRED && status.callRequest?.fromStaff == true
+        if (status.status == RemoteEscalationStatus.PENDING || status.status == RemoteEscalationStatus.CLAIMED || doctorAsking) {
             callRequestPanel()
         }
 
@@ -404,7 +406,7 @@ private fun statusTitle(status: RemoteEscalationStatus): String = when (status) 
 private fun statusDescription(status: EscalationStatusUpdate): String = when (status.status) {
     RemoteEscalationStatus.PENDING -> "We've let our staff know. Someone will reach out shortly."
     RemoteEscalationStatus.CLAIMED -> "${status.claimedByStaffName ?: "A staff member"} has your request and can chat with you now."
-    RemoteEscalationStatus.IN_CALL -> "You're connected with ${status.claimedByStaffName ?: "a staff member"}."
+    RemoteEscalationStatus.IN_CALL -> "You're connected with ${status.doctorName ?: status.claimedByStaffName ?: "a staff member"}."
     RemoteEscalationStatus.TRANSFERRED -> if (status.doctorName != null)
         "${status.claimedByStaffName ?: "Our staff"} endorsed you to ${status.doctorName}, a doctor working with GabAI. They'll reply in your chat."
     else

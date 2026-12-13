@@ -454,7 +454,9 @@ fun ChatbotScreen(
                     modifier = Modifier.padding(top = Dimens.SpaceXS)
                 ) {
                     // Before any call: ask for one, or answer a staff member's ask.
-                    if (current.status == "PENDING" || current.status == "CLAIMED") {
+                    // Once endorsed, only the doctor's own ask shows.
+                    val doctorAsking = current.status == "TRANSFERRED" && callRequest?.fromStaff == true
+                    if (current.status == "PENDING" || current.status == "CLAIMED" || doctorAsking) {
                         CallRequestPanel(
                             staffName = current.staffName,
                             callRequest = callRequest,
