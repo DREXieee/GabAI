@@ -6,6 +6,7 @@ import com.gabai.data.remote.models.CancelConsultationRequest
 import com.gabai.data.remote.models.ChatMessageRequest
 import com.gabai.data.remote.models.ChatMessageResponse
 import com.gabai.data.remote.models.EmotionSummaryDto
+import com.gabai.data.remote.models.ChangePasswordRequest
 import com.gabai.data.remote.models.GuestSignInRequest
 import com.gabai.data.remote.models.PatientInfoRequest
 import com.gabai.data.remote.models.PatientInfoResponse
@@ -56,6 +57,10 @@ interface ApiService {
 
     @PUT("api/auth/patient-info")
     suspend fun savePatientInfo(@Body request: PatientInfoRequest): PatientInfoResponse
+
+    // 204 on success; the caller's own session stays signed in.
+    @POST("api/auth/change-password")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): retrofit2.Response<Unit>
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): AuthResponse

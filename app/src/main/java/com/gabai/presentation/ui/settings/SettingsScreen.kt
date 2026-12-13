@@ -20,6 +20,7 @@ import com.gabai.presentation.theme.screenContentPadding
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.painterResource
 import com.gabai.R
+import com.gabai.presentation.navigation.Routes
 import com.gabai.presentation.ui.common.GabAILogoButton
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +80,22 @@ fun SettingsScreen(
                     }
                 }
                 HorizontalDivider()
+            }
+
+            OutlinedButton(
+                onClick = { navController?.navigate(Routes.PROFILE) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.ButtonHeight)
+            ) {
+                Text(if (isGuest) "Create an account" else "Edit profile", fontWeight = FontWeight.SemiBold)
+            }
+
+            if (!isGuest) {
+                OutlinedButton(
+                    onClick = { navController?.navigate(Routes.CHANGE_PASSWORD) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.ButtonHeight)
+                ) {
+                    Text("Change password", fontWeight = FontWeight.SemiBold)
+                }
             }
 
             if (isGuest) {

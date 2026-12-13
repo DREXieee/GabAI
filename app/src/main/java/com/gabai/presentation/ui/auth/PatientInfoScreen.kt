@@ -55,6 +55,7 @@ private fun displayDateFormat() = SimpleDateFormat("MMMM d, yyyy", Locale.getDef
 // Everything the form holds, so the content can be previewed without the
 // network calls around it.
 private class PatientInfoFormState(info: PatientInfoDto? = null) {
+    var displayName by mutableStateOf(info?.displayName.orEmpty())
     var email by mutableStateOf(info?.email.orEmpty())
     var password by mutableStateOf("")
     var passwordVisible by mutableStateOf(false)
@@ -73,14 +74,16 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
     var emergencyContactName by mutableStateOf(info?.emergencyContactName.orEmpty())
     var emergencyContactRelationship by mutableStateOf(info?.emergencyContactRelationship.orEmpty())
     var emergencyContactNumber by mutableStateOf(info?.emergencyContactNumber.orEmpty())
+    var medicalConditions by mutableStateOf(info?.medicalConditions.orEmpty())
 
     val initialProvince = info?.province
     val initialCity = info?.city
 
     val birthDateIso: String? get() = birthDateMillis?.let { isoDateFormat().format(Date(it)) }
 
-    fun isValid(isGuest: Boolean): Boolean =
+    fun isValid(isGuest: Boolean, isProfile: Boolean): Boolean =
         (!isGuest || (email.isNotBlank() && password.length >= 8)) &&
+            (!isProfile || isGuest || displayName.isNotBlank()) &&
             lastName.isNotBlank() &&
             firstName.isNotBlank() &&
             birthDateMillis != null &&
@@ -92,7 +95,7 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
             emergencyContactRelationship.isNotBlank() &&
             PHONE_NUMBER.matches(emergencyContactNumber.trim())
 
-    fun toRequest() = PatientInfoRequest(
+    fun toRequest(includeDisplayName: Boolean = false) = PatientInfoRequest(
         lastName = lastName.trim(),
         firstName = firstName.trim(),
         middleName = middleName.trim().ifBlank { null },
@@ -104,7 +107,9 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
         contactNumber = contactNumber.trim(),
         emergencyContactName = emergencyContactName.trim(),
         emergencyContactRelationship = emergencyContactRelationship.trim(),
-        emergencyContactNumber = emergencyContactNumber.trim()
+        emergencyContactNumber = emergencyContactNumber.trim(),
+        medicalConditions = medicalConditions.trim().ifBlank { null },
+        displayName = if (includeDisplayName) displayName.trim() else null
     )
 
     fun toUpgradeRequest() = toRequest().let {
@@ -122,7 +127,8 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
             contactNumber = it.contactNumber,
             emergencyContactName = it.emergencyContactName,
             emergencyContactRelationship = it.emergencyContactRelationship,
-            emergencyContactNumber = it.emergencyContactNumber
+            emergencyContactNumber = it.emergencyContactNumber,
+            medicalConditions = it.medicalConditions
         )
     }
 }
@@ -131,10 +137,14 @@ private class PatientInfoFormState(info: PatientInfoDto? = null) {
 // doctor needs. A guest also creates their account here (email and
 // password), keeping their nickname and chats. Saving updates the stored
 // session, which is what lets the consultations gate move on.
+//
+// With isProfile, the same form is the patient's profile (Settings > Edit
+// profile): it also edits the nickname, and saving stays on the screen.
 @Composable
 fun PatientInfoScreen(
     isGuest: Boolean,
     modifier: Modifier = Modifier,
+    isProfile: Boolean = false,
     onNavigateBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -144,12 +154,13 @@ fun PatientInfoScreen(
     var form by remember { mutableStateOf<PatientInfoFormState?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var savedMessage by remember { mutableStateOf<String?>(null) }
 
     // Prefill with whatever is already saved. An account that turns out to
     // be complete (a session saved before this check existed) moves on.
     LaunchedEffect(isGuest) {
         val info = runCatching { RetrofitClient.getApiService(context).getPatientInfo().info }.getOrNull()
-        if (info != null && !info.needsPatientInfo && !isGuest) {
+        if (info != null && !info.needsPatientInfo && !isGuest && !isProfile) {
             authStore.markPatientInfoDone()
         } else {
             form = PatientInfoFormState(info)
@@ -167,12 +178,15 @@ fun PatientInfoScreen(
     PatientInfoContent(
         form = loadedForm,
         isGuest = isGuest,
+        isProfile = isProfile,
         isSubmitting = isSubmitting,
         errorMessage = errorMessage,
+        savedMessage = savedMessage,
         modifier = modifier,
         onNavigateBack = onNavigateBack,
         onSubmit = {
             errorMessage = null
+            savedMessage = null
             isSubmitting = true
             coroutineScope.launch {
                 try {
@@ -180,8 +194,10 @@ fun PatientInfoScreen(
                     if (isGuest) {
                         authStore.saveSession(api.upgradeGuest(loadedForm.toUpgradeRequest()))
                     } else {
-                        api.savePatientInfo(loadedForm.toRequest())
+                        val saved = api.savePatientInfo(loadedForm.toRequest(includeDisplayName = isProfile)).info
+                        saved.displayName?.let { authStore.updateDisplayName(it) }
                         authStore.markPatientInfoDone()
+                        if (isProfile) savedMessage = "Your profile is saved."
                     }
                 } catch (e: HttpException) {
                     errorMessage = when {
@@ -206,6 +222,8 @@ private fun PatientInfoContent(
     isGuest: Boolean,
     isSubmitting: Boolean,
     errorMessage: String?,
+    isProfile: Boolean = false,
+    savedMessage: String? = null,
     onSubmit: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -213,7 +231,10 @@ private fun PatientInfoContent(
     val windowWidthSize = rememberWindowWidthSize()
     var isDatePickerOpen by remember { mutableStateOf(false) }
 
-    Scaffold(modifier = modifier.fillMaxSize()) { paddingValues ->
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { if (isProfile) ProfileTopBar(isGuest = isGuest, onNavigateBack = onNavigateBack) }
+    ) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -227,25 +248,36 @@ private fun PatientInfoContent(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceM)
             ) {
-                Spacer(modifier = Modifier.height(Dimens.SpaceL))
+                if (isProfile) {
+                    if (isGuest) {
+                        Text(
+                            text = "You're using GabAI as a guest. Create an account to keep your chats " +
+                                "and book consultations. Your nickname and chats so far stay with you.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(Dimens.SpaceL))
 
-                Text(
-                    text = "Before your first consultation",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                    Text(
+                        text = "Before your first consultation",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
-                Text(
-                    text = if (isGuest) {
-                        "Create an account and fill in your information so a doctor can see you. " +
-                            "Your nickname and your chats so far stay with you."
-                    } else {
-                        "Fill in your information so a doctor can see you. You only need to do this once."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    Text(
+                        text = if (isGuest) {
+                            "Create an account and fill in your information so a doctor can see you. " +
+                                "Your nickname and your chats so far stay with you."
+                        } else {
+                            "Fill in your information so a doctor can see you. You only need to do this once."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 if (isGuest) {
                     SectionTitle("Your account")
@@ -277,6 +309,15 @@ private fun PatientInfoContent(
                 }
 
                 SectionTitle("Your information")
+                if (isProfile && !isGuest) {
+                    FormTextField(
+                        value = form.displayName,
+                        onValueChange = { form.displayName = it.take(80) },
+                        label = "Nickname",
+                        placeholder = "What GabAI calls you",
+                        capitalizeWords = true
+                    )
+                }
                 FormTextField(form.lastName, { form.lastName = it }, "Last name", capitalizeWords = true)
                 FormTextField(form.firstName, { form.firstName = it }, "First name", capitalizeWords = true)
                 FormTextField(form.middleName, { form.middleName = it }, "Middle name (optional)", capitalizeWords = true)
@@ -388,6 +429,29 @@ private fun PatientInfoContent(
                     keyboardType = KeyboardType.Phone
                 )
 
+                SectionTitle("Health")
+                FormTextField(
+                    value = form.medicalConditions,
+                    onValueChange = { form.medicalConditions = it.take(2000) },
+                    label = "Medical conditions (optional)",
+                    placeholder = "e.g. asthma, hypertension, a diagnosed mental health condition, " +
+                        "medicines you take, allergies",
+                    singleLine = false
+                )
+                Text(
+                    text = "Anything you'd like your doctor to know before your consultation.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (savedMessage != null) {
+                    Text(
+                        text = savedMessage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
                 if (errorMessage != null) {
                     Text(
                         text = errorMessage,
@@ -398,7 +462,7 @@ private fun PatientInfoContent(
 
                 Button(
                     onClick = onSubmit,
-                    enabled = form.isValid(isGuest) && !isSubmitting,
+                    enabled = form.isValid(isGuest, isProfile) && !isSubmitting,
                     shape = PillShape,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -417,18 +481,24 @@ private fun PatientInfoContent(
                         )
                     } else {
                         Text(
-                            text = if (isGuest) "Create account" else "Save and continue",
+                            text = when {
+                                isGuest -> "Create account"
+                                isProfile -> "Save changes"
+                                else -> "Save and continue"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
 
-                TextButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text("Not now")
+                if (!isProfile) {
+                    TextButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Text("Not now")
+                    }
                 }
 
                 Text(
@@ -455,6 +525,19 @@ private fun PatientInfoContent(
             }
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ProfileTopBar(isGuest: Boolean, onNavigateBack: () -> Unit) {
+    TopAppBar(
+        title = { Text(if (isGuest) "Create your account" else "Your profile", fontWeight = FontWeight.SemiBold) },
+        navigationIcon = {
+            IconButton(onClick = onNavigateBack) {
+                Icon(painterResource(R.drawable.ic_lucide_chevron_left), contentDescription = "Back")
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

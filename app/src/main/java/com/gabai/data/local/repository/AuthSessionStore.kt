@@ -73,6 +73,10 @@ class AuthSessionStore(private val context: Context) {
         context.authDataStore.edit { it[KEY_NEEDS_PATIENT_INFO] = false }
     }
 
+    suspend fun updateDisplayName(displayName: String) {
+        context.authDataStore.edit { it[KEY_DISPLAY_NAME] = displayName }
+    }
+
     suspend fun clearSession() {
         context.authDataStore.edit { it.clear() }
     }

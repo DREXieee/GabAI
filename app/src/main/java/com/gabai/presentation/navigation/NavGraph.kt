@@ -13,6 +13,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.gabai.data.local.repository.AuthSessionStore
 import com.gabai.domain.model.CrisisLevel
+import com.gabai.presentation.ui.auth.ChangePasswordScreen
 import com.gabai.presentation.ui.auth.CompleteProfileScreen
 import com.gabai.presentation.ui.auth.ForgotPasswordScreen
 import com.gabai.presentation.ui.auth.LoginScreen
@@ -75,6 +77,8 @@ object Routes {
     const val CALL = "call"
     const val CONSULTATION = "consultation"
     const val SETTINGS = "settings"
+    const val PROFILE = "profile"
+    const val CHANGE_PASSWORD = "change_password"
     const val WELLNESS = "wellness"
     const val WELLNESS_DETAIL = "wellness_detail"
     const val CONSULTATION_BOOKING = "consultation_booking"
@@ -338,6 +342,26 @@ fun GabAINavGraph(
         // Settings screen
         composable(Routes.SETTINGS) {
             SettingsScreen(navController = navController)
+        }
+
+        // Settings > Edit profile: the patient details form, nickname included.
+        // For a guest it's where they create their account.
+        composable(Routes.PROFILE) {
+            val session by authStore.session.collectAsState(initial = null)
+            session?.let { current ->
+                // Keyed so a guest who registers here reloads as an account.
+                key(current.isGuest) {
+                    PatientInfoScreen(
+                        isGuest = current.isGuest,
+                        isProfile = true,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+
+        composable(Routes.CHANGE_PASSWORD) {
+            ChangePasswordScreen(onNavigateBack = { navController.popBackStack() })
         }
 
         // Wellness for Betterness screens

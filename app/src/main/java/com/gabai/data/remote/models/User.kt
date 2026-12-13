@@ -18,7 +18,10 @@ data class PatientInfoRequest(
     val contactNumber: String,
     val emergencyContactName: String,
     val emergencyContactRelationship: String,
-    val emergencyContactNumber: String
+    val emergencyContactNumber: String,
+    val medicalConditions: String? = null,
+    // Only sent when editing the profile; the nickname stays as is otherwise.
+    val displayName: String? = null
 )
 
 // A guest registering to book a consultation: the patient details plus an
@@ -37,10 +40,14 @@ data class UpgradeGuestRequest(
     val contactNumber: String,
     val emergencyContactName: String,
     val emergencyContactRelationship: String,
-    val emergencyContactNumber: String
+    val emergencyContactNumber: String,
+    val medicalConditions: String? = null
 )
 
 data class PatientInfoDto(
+    val displayName: String? = null,
+    // False for guests and Google-only accounts: no password to change.
+    val hasPassword: Boolean = false,
     val email: String? = null,
     val lastName: String? = null,
     val firstName: String? = null,
@@ -54,7 +61,13 @@ data class PatientInfoDto(
     val emergencyContactName: String? = null,
     val emergencyContactRelationship: String? = null,
     val emergencyContactNumber: String? = null,
+    val medicalConditions: String? = null,
     val needsPatientInfo: Boolean = true
+)
+
+data class ChangePasswordRequest(
+    val currentPassword: String,
+    val newPassword: String
 )
 
 data class PatientInfoResponse(
