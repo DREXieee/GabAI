@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.gabai.domain.model.ChatHandoff
 import com.gabai.domain.model.ChatMessage
 import com.gabai.domain.model.CrisisAssessment
 import com.gabai.domain.model.CrisisLevel
@@ -75,6 +76,17 @@ class ChatViewModel(
     // The latest History tap wins if several are still loading.
     private var resumeRequest = 0
 
+    // Who is answering in this chat, from the handoff poll: null when it isn't
+    // in an escalation.
+    private val _handoff = MutableStateFlow<ChatHandoff?>(null)
+    val handoff: StateFlow<ChatHandoff?> = _handoff.asStateFlow()
+
+    // False until the first poll for this conversation, so a chat that was
+    // already taken over when it opened doesn't announce it as a new join.
+    private var handoffLoaded = false
+
+    private var noticeCount = 0
+
     fun sendMessage(text: String) {
         if (text.isBlank()) return
 
@@ -99,7 +111,8 @@ class ChatViewModel(
 
             // The backend runs the same keyword check and returns this same
             // reply, so only add one that says something the local reply didn't.
-            if (assessment.replyText != localAssessment?.replyText) addReply(assessment)
+            // A staff member who has the chat answers through the handoff poll.
+            if (!assessment.handledByStaff && assessment.replyText != localAssessment?.replyText) addReply(assessment)
 
             assessment.sessionId?.let { _sessionId.value = it }
             assessment.escalationId?.let { _escalationId.value = it }
@@ -118,6 +131,51 @@ class ChatViewModel(
             )
         )
     }
+
+    // One handoff poll, called on a loop by ChatbotScreen while it's on screen:
+    // adds staff messages not shown yet, plus a line when a staff member
+    // joins or leaves, so the person always knows whether they're reading
+    // GabAI or a person. Failures are skipped; the next poll tries again.
+    suspend fun refreshHandoff() {
+        val sessionId = _sessionId.value ?: return
+        val polledIn = conversation
+        val update = try {
+            chatRepository.handoffUpdate(sessionId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        if (polledIn != conversation || sessionId != _sessionId.value) return
+
+        val previous = _handoff.value
+        val next = update.handoff
+        val wasStaff = previous?.staffHandling == true
+        val isStaff = next?.staffHandling == true
+        _handoff.value = next
+        next?.let { if (_escalationId.value == null) _escalationId.value = it.escalationId }
+
+        if (handoffLoaded && !wasStaff && isStaff) {
+            addNotice("${staffLabel(next?.staffName)} from the GabAI team joined the chat.")
+        }
+        val known = _messages.mapTo(HashSet()) { it.id }
+        _messages.addAll(update.staffMessages.filter { it.id !in known })
+        if (wasStaff && !isStaff) {
+            addNotice(
+                if (next?.status == "PENDING")
+                    "${staffLabel(previous?.staffName)} stepped away. GabAI will reply until another staff member joins."
+                else
+                    "${staffLabel(previous?.staffName)} ended the chat. GabAI will reply from here."
+            )
+        }
+        handoffLoaded = true
+    }
+
+    private fun addNotice(text: String) {
+        _messages.add(ChatMessage(id = "notice-${noticeCount++}", text = text, isUser = false, isNotice = true))
+    }
+
+    private fun staffLabel(name: String?) = name ?: "A GabAI staff member"
 
     // Crisis level only escalates for the rest of this session - never silently
     // downgraded by a later, calmer message.
@@ -193,6 +251,8 @@ class ChatViewModel(
         _voiceError.value = null
         awaitingReplies = 0
         _isTyping.value = false
+        _handoff.value = null
+        handoffLoaded = false
     }
 
     // Push-to-talk voice input: the caller (ChatbotScreen) owns the actual

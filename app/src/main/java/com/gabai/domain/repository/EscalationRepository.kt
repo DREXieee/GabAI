@@ -8,6 +8,8 @@ enum class RemoteEscalationStatus { PENDING, CLAIMED, IN_CALL, TRANSFERRED, RESO
 
 data class EscalationStatusUpdate(
     val id: String,
+    // The chat a staff member takes over once they claim the request.
+    val chatSessionId: String? = null,
     val status: RemoteEscalationStatus,
     val crisisLevel: CrisisLevel,
     val claimedByStaffName: String?,

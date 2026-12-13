@@ -7,6 +7,7 @@ import com.gabai.data.remote.models.ChatMessageRequest
 import com.gabai.data.remote.models.ChatMessageResponse
 import com.gabai.data.remote.models.EmotionSummaryDto
 import com.gabai.data.remote.models.ChatSessionDetailDto
+import com.gabai.data.remote.models.ChatHandoffUpdateDto
 import com.gabai.data.remote.models.ClinicsResponse
 import com.gabai.data.remote.models.ConsultationDto
 import com.gabai.data.remote.models.ConsultationStatusDto
@@ -67,6 +68,9 @@ interface ApiService {
 
     @GET("api/chat/sessions/{id}")
     suspend fun getChatSessionDetail(@Path("id") id: String): ChatSessionDetailDto
+
+    @GET("api/chat/sessions/{id}/handoff")
+    suspend fun getChatHandoff(@Path("id") id: String): ChatHandoffUpdateDto
 
     @GET("api/chat/emotions")
     suspend fun getEmotionSummary(): EmotionSummaryDto

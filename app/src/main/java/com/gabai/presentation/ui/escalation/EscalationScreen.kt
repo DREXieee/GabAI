@@ -48,6 +48,7 @@ import com.gabai.presentation.ui.clinics.ClinicMap
 import com.gabai.presentation.ui.clinics.clinicDirectionsIntent
 import com.gabai.presentation.ui.common.GabAILogoButton
 import com.gabai.presentation.ui.common.navigateToMenu
+import com.gabai.presentation.navigation.openChatSession
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -196,6 +197,7 @@ fun EscalationScreen(
                     currentStatus != null -> StatusCard(
                         status = currentStatus,
                         waitTimedOut = waitTimedOut,
+                        onOpenChat = { chatSessionId -> navController?.openChatSession(chatSessionId) },
                         onReturnToDashboard = {
                             navController?.navigate(Routes.DASHBOARD) {
                                 // Chat is the root; drop the escalation screen above it.
@@ -261,6 +263,7 @@ private fun RequestingIndicator() {
 private fun StatusCard(
     status: EscalationStatusUpdate,
     waitTimedOut: Boolean,
+    onOpenChat: (chatSessionId: String) -> Unit,
     onReturnToDashboard: () -> Unit
 ) {
     val isTerminal = status.status == RemoteEscalationStatus.RESOLVED || status.status == RemoteEscalationStatus.ABANDONED
@@ -291,6 +294,16 @@ private fun StatusCard(
                 if (status.status == RemoteEscalationStatus.PENDING && !isTerminal) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp))
                 }
+            }
+        }
+
+        // The staff member writes in the chat itself, which shows their name.
+        val chatSessionId = status.chatSessionId
+        if (chatSessionId != null &&
+            (status.status == RemoteEscalationStatus.CLAIMED || status.status == RemoteEscalationStatus.TRANSFERRED)
+        ) {
+            Button(onClick = { onOpenChat(chatSessionId) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Chat with ${status.claimedByStaffName ?: "a staff member"}")
             }
         }
 
@@ -366,7 +379,7 @@ private fun statusTitle(status: RemoteEscalationStatus): String = when (status) 
 
 private fun statusDescription(status: EscalationStatusUpdate): String = when (status.status) {
     RemoteEscalationStatus.PENDING -> "We've let our staff know. Someone will reach out shortly."
-    RemoteEscalationStatus.CLAIMED -> "${status.claimedByStaffName ?: "A staff member"} has your request and is preparing to connect with you."
+    RemoteEscalationStatus.CLAIMED -> "${status.claimedByStaffName ?: "A staff member"} has your request and can chat with you now."
     RemoteEscalationStatus.IN_CALL -> "You're connected with ${status.claimedByStaffName ?: "a staff member"}."
     RemoteEscalationStatus.TRANSFERRED -> "${status.claimedByStaffName ?: "Staff"} has brought in a doctor for further support."
     RemoteEscalationStatus.RESOLVED -> "This request has been marked resolved. We're here if you need to reach out again."

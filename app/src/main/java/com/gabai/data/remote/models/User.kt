@@ -67,7 +67,10 @@ data class ChatMessageResponse(
     val crisisLevel: String,
     // Null when the backend answered without the AI (keyword fail-safe or fallback).
     val emotion: String?,
-    val escalationId: String?
+    val escalationId: String?,
+    // True when a staff member has taken the chat over: the AI didn't answer,
+    // and `reply` is only a notice for older app versions.
+    val handledByStaff: Boolean = false
 )
 
 data class EmotionSummaryDto(
