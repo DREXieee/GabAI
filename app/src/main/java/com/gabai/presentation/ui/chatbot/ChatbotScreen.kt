@@ -145,6 +145,9 @@ fun ChatbotScreen(
         }
     }
     var showHotlines by rememberSaveable { mutableStateOf(false) }
+    // A new chat goes back to the AI, so leaving one a staff member is in is
+    // confirmed first rather than happening on a stray tap.
+    var confirmLeaveStaffChat by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
     var isRecording by remember { mutableStateOf(false) }
@@ -401,9 +404,13 @@ fun ChatbotScreen(
                     if (sessionId != null) {
                         IconButton(
                             onClick = {
-                                stopSpeech()
-                                messageText = ""
-                                viewModel.startNewChat()
+                                if (handoff?.staffHandling == true) {
+                                    confirmLeaveStaffChat = true
+                                } else {
+                                    stopSpeech()
+                                    messageText = ""
+                                    viewModel.startNewChat()
+                                }
                             },
                             enabled = !isTyping
                         ) {
@@ -590,6 +597,34 @@ fun ChatbotScreen(
                         }
                     }
                 }
+            }
+
+            if (confirmLeaveStaffChat) {
+                val staffName = handoff?.staffName ?: "a staff member"
+                AlertDialog(
+                    onDismissRequest = { confirmLeaveStaffChat = false },
+                    title = { Text("Leave your chat with $staffName?") },
+                    text = {
+                        Text(
+                            "$staffName is with you in this chat. A new chat is answered by GabAI's AI " +
+                                "instead. Your request stays open: you can come back to $staffName " +
+                                "through Talk to a person or History."
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = { confirmLeaveStaffChat = false }) { Text("Stay") }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                confirmLeaveStaffChat = false
+                                stopSpeech()
+                                messageText = ""
+                                viewModel.startNewChat()
+                            }
+                        ) { Text("Start new chat") }
+                    }
+                )
             }
 
             if (showHotlines) {
