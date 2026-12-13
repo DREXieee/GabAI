@@ -26,13 +26,16 @@ private data class ProvinceOption(
     val isNcr: Boolean = false
 )
 
-// Shared by RegistrationScreen and CompleteProfileScreen -- both need the same
+// Shared by PatientInfoScreen and CompleteProfileScreen -- both need the same
 // province/city cascading dropdowns, and the caller only ever needs the
 // resolved province *name* (for the API), not the PSGC code used internally
 // to look up cities.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProvinceCityFields(
+    // Preselected once the lists load, when they match a known name.
+    initialProvince: String? = null,
+    initialCity: String? = null,
     onSelectionChanged: (province: String?, city: String?, isValid: Boolean) -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -48,6 +51,7 @@ fun ProvinceCityFields(
     var citiesLoadFailed by remember { mutableStateOf(false) }
     var selectedCity by remember { mutableStateOf<String?>(null) }
     var isCityDropdownExpanded by remember { mutableStateOf(false) }
+    var pendingInitialCity by remember { mutableStateOf(initialCity) }
 
     suspend fun loadProvinces() {
         isLoadingProvinces = true
@@ -57,6 +61,9 @@ fun ProvinceCityFields(
                 .sortedBy { it.name }
             provinces = listOf(ProvinceOption(code = PSGC_NCR_REGION_CODE, name = "Metro Manila", isNcr = true)) + fetched
             provincesLoadFailed = false
+            if (selectedProvince == null && initialProvince != null) {
+                selectedProvince = provinces.firstOrNull { it.name == initialProvince }
+            }
         } catch (e: Exception) {
             provincesLoadFailed = true
         } finally {
@@ -80,6 +87,8 @@ fun ProvinceCityFields(
                 PsgcRetrofitClient.service.getCitiesForProvince(province.code)
             }
             cities = fetched.map { it.name }.sorted()
+            pendingInitialCity?.let { city -> if (city in cities) selectedCity = city }
+            pendingInitialCity = null
         } catch (e: Exception) {
             citiesLoadFailed = true
         } finally {

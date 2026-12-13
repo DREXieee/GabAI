@@ -18,11 +18,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gabai.R
-import com.gabai.data.auth.GoogleAuthHelper
-import com.gabai.data.auth.GoogleSignInResult
 import com.gabai.data.local.repository.AuthSessionStore
 import com.gabai.data.remote.api.RetrofitClient
-import com.gabai.data.remote.models.GoogleSignInRequest
 import com.gabai.data.remote.models.LoginRequest
 import com.gabai.presentation.theme.*
 import kotlinx.coroutines.launch
@@ -31,7 +28,7 @@ import retrofit2.HttpException
 @Composable
 fun LoginScreen(
     onLoginComplete: (needsLocation: Boolean) -> Unit = {},
-    onNavigateToRegister: () -> Unit = {},
+    onNavigateBack: () -> Unit = {},
     onNavigateToForgotPassword: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -42,34 +39,6 @@ fun LoginScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var isGoogleSigningIn by remember { mutableStateOf(false) }
-    var googleErrorMessage by remember { mutableStateOf<String?>(null) }
-
-    fun handleGoogleSignIn() {
-        googleErrorMessage = null
-        isGoogleSigningIn = true
-        coroutineScope.launch {
-            when (val result = GoogleAuthHelper.signIn(context)) {
-                is GoogleSignInResult.Success -> {
-                    try {
-                        val response = RetrofitClient.getApiService(context)
-                            .googleSignIn(GoogleSignInRequest(result.idToken))
-                        AuthSessionStore(context).saveSession(response)
-                        val needsLocation = response.user.province.isNullOrBlank() || response.user.city.isNullOrBlank()
-                        onLoginComplete(needsLocation)
-                    } catch (e: Exception) {
-                        googleErrorMessage = "Couldn't sign in with Google. Please try again."
-                    }
-                }
-                is GoogleSignInResult.Cancelled -> Unit
-                is GoogleSignInResult.NotConfigured ->
-                    googleErrorMessage = "Google sign-in isn't set up for this build yet."
-                is GoogleSignInResult.Failure -> googleErrorMessage = result.message
-            }
-            isGoogleSigningIn = false
-        }
-    }
-
     val isFormValid = email.isNotBlank() && password.isNotBlank()
     val windowWidthSize = rememberWindowWidthSize()
 
@@ -219,45 +188,8 @@ fun LoginScreen(
                     }
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "or",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Dimens.SpaceS)
-                    )
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                }
-
-                OutlinedButton(
-                    onClick = { handleGoogleSignIn() },
-                    enabled = !isGoogleSigningIn,
-                    shape = PillShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(Dimens.ButtonHeight)
-                ) {
-                    if (isGoogleSigningIn) {
-                        CircularProgressIndicator(modifier = Modifier.size(Dimens.SpaceM), strokeWidth = 2.dp)
-                    } else {
-                        Text("Continue with Google")
-                    }
-                }
-
-                if (googleErrorMessage != null) {
-                    Text(
-                        text = googleErrorMessage.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-
-                TextButton(onClick = onNavigateToRegister) {
-                    Text("Don't have an account? Register")
+                TextButton(onClick = onNavigateBack) {
+                    Text("Don't have an account? Continue as guest")
                 }
 
                 Spacer(modifier = Modifier.height(Dimens.SpaceM))

@@ -6,6 +6,11 @@ import com.gabai.data.remote.models.CancelConsultationRequest
 import com.gabai.data.remote.models.ChatMessageRequest
 import com.gabai.data.remote.models.ChatMessageResponse
 import com.gabai.data.remote.models.EmotionSummaryDto
+import com.gabai.data.remote.models.ChangePasswordRequest
+import com.gabai.data.remote.models.GuestSignInRequest
+import com.gabai.data.remote.models.PatientInfoRequest
+import com.gabai.data.remote.models.PatientInfoResponse
+import com.gabai.data.remote.models.UpgradeGuestRequest
 import com.gabai.data.remote.models.ChatSessionDetailDto
 import com.gabai.data.remote.models.ChatHandoffUpdateDto
 import com.gabai.data.remote.models.ClinicsResponse
@@ -24,7 +29,6 @@ import com.gabai.data.remote.models.LoginRequest
 import com.gabai.data.remote.models.OpenSlotsResponse
 import com.gabai.data.remote.models.PreEvaluationResponse
 import com.gabai.data.remote.models.RefreshRequest
-import com.gabai.data.remote.models.RegisterRequest
 import com.gabai.data.remote.models.SubmitPreEvaluationRequest
 import com.gabai.data.remote.models.SubmitPreEvaluationResponse
 import com.gabai.data.remote.models.SpeechLinkResponse
@@ -37,12 +41,26 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
-    @POST("api/auth/register")
-    suspend fun register(@Body request: RegisterRequest): AuthResponse
+    @POST("api/auth/guest")
+    suspend fun guestSignIn(@Body request: GuestSignInRequest): AuthResponse
+
+    @POST("api/auth/upgrade")
+    suspend fun upgradeGuest(@Body request: UpgradeGuestRequest): AuthResponse
+
+    @GET("api/auth/patient-info")
+    suspend fun getPatientInfo(): PatientInfoResponse
+
+    @PUT("api/auth/patient-info")
+    suspend fun savePatientInfo(@Body request: PatientInfoRequest): PatientInfoResponse
+
+    // 204 on success; the caller's own session stays signed in.
+    @POST("api/auth/change-password")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): retrofit2.Response<Unit>
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): AuthResponse

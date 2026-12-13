@@ -20,6 +20,7 @@ import com.gabai.presentation.theme.screenContentPadding
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.painterResource
 import com.gabai.R
+import com.gabai.presentation.navigation.Routes
 import com.gabai.presentation.ui.common.GabAILogoButton
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,11 +34,13 @@ fun SettingsScreen(
 
     var email by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
+    var isGuest by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         authStore.session.collect { session ->
             email = session?.email.orEmpty()
             displayName = session?.displayName.orEmpty()
+            isGuest = session?.isGuest == true
         }
     }
 
@@ -77,6 +80,33 @@ fun SettingsScreen(
                     }
                 }
                 HorizontalDivider()
+            }
+
+            OutlinedButton(
+                onClick = { navController?.navigate(Routes.PROFILE) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.ButtonHeight)
+            ) {
+                Text(if (isGuest) "Create an account" else "Edit profile", fontWeight = FontWeight.SemiBold)
+            }
+
+            if (!isGuest) {
+                OutlinedButton(
+                    onClick = { navController?.navigate(Routes.CHANGE_PASSWORD) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.ButtonHeight)
+                ) {
+                    Text("Change password", fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            if (isGuest) {
+                // A guest account has no email or password to sign back in
+                // with, so logging out leaves its chats behind for good.
+                Text(
+                    text = "You're using GabAI as a guest. If you log out, you won't be able to " +
+                        "come back to your chats.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             OutlinedButton(
