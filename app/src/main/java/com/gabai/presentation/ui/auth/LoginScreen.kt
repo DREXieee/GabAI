@@ -39,6 +39,8 @@ fun LoginScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val googleSignIn = rememberGoogleSignInState(onLoginComplete)
+    val isBusy = isSubmitting || googleSignIn.isSigningIn
     val isFormValid = email.isNotBlank() && password.isNotBlank()
     val windowWidthSize = rememberWindowWidthSize()
 
@@ -162,7 +164,7 @@ fun LoginScreen(
                             }
                         }
                     },
-                    enabled = isFormValid && !isSubmitting,
+                    enabled = isFormValid && !isBusy,
                     shape = PillShape,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -181,12 +183,21 @@ fun LoginScreen(
                         )
                     } else {
                         Text(
-                            text = "Log In",
+                            text = "Log in",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
+
+                AuthOrDivider()
+
+                ContinueWithGoogleButton(
+                    isSigningIn = googleSignIn.isSigningIn,
+                    enabled = !isBusy,
+                    errorMessage = googleSignIn.errorMessage,
+                    onClick = googleSignIn::signIn
+                )
 
                 TextButton(onClick = onNavigateBack) {
                     Text("Don't have an account? Continue as guest")
