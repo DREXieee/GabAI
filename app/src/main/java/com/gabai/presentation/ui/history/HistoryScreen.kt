@@ -106,7 +106,7 @@ fun HistoryScreen(navController: NavController? = null) {
 
                 else -> LazyColumn(
                     state = listState,
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceS)
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXXS)
                 ) {
                     items(items, key = { it.itemKey() }) { historyItem ->
                         HistoryRow(
@@ -196,13 +196,15 @@ private fun HistoryRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Dimens.SpaceM),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceM),
+                // The card blends into the page, so its padding reads as gap
+                // between rows; keep it tight so the list stays scannable.
+                .padding(horizontal = Dimens.SpaceXS, vertical = Dimens.SpaceS),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceS),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(Dimens.IconBadgeSize)
+                    .size(Dimens.ListBadgeSize)
                     .background(accentColor.copy(alpha = 0.15f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {

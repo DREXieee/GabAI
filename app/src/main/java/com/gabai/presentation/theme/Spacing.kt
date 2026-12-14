@@ -26,6 +26,8 @@ object Dimens {
     val IconSizeM = 28.dp
     val IconSizeL = 32.dp
     val IconBadgeSize = 56.dp
+    // Smaller badge for dense, scannable lists (History)
+    val ListBadgeSize = 44.dp
     val ActionCardHeight = 100.dp
     val ButtonHeight = 56.dp
 
