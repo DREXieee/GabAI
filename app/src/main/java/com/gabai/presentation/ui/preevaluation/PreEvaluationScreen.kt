@@ -413,7 +413,7 @@ private fun ResultContent(
             )
             Text(
                 text = "You said you've had thoughts of hurting yourself or of being better off dead. You " +
-                    "don't have to carry that alone. We've let the GabAI care team know, and a team member " +
+                    "don't have to carry that alone. We've let the GabAI care team know, and a staff member " +
                     "can call you right here in the app.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface
@@ -429,7 +429,7 @@ private fun ResultContent(
             ) {
                 Icon(painterResource(R.drawable.ic_lucide_phone), contentDescription = null)
                 Spacer(Modifier.size(Dimens.SpaceXS))
-                Text("Wait for a GabAI team member", fontWeight = FontWeight.SemiBold)
+                Text("Wait for a GabAI staff member", fontWeight = FontWeight.SemiBold)
             }
             SafetyResourcesCard()
         } else {
