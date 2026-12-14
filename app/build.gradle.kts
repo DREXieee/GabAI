@@ -80,6 +80,24 @@ android {
     }
 }
 
+// AGP 9 no longer lets a build rename its APK, so each assemble also copies it
+// to a stable name for sharing: build/outputs/gabai/debug/gabai.apk (other
+// variants get gabai-<variant>.apk).
+androidComponents {
+    onVariants { variant ->
+        val apkName = if (variant.name == "debug") "gabai.apk" else "gabai-${variant.name}.apk"
+        val copyApk = tasks.register<Copy>("copy${variant.name.replaceFirstChar { it.uppercase() }}GabaiApk") {
+            from(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)) {
+                include("*.apk")
+                rename { apkName }
+            }
+            into(layout.buildDirectory.dir("outputs/gabai/${variant.name}"))
+        }
+        tasks.matching { it.name == "assemble${variant.name.replaceFirstChar { c -> c.uppercase() }}" }
+            .configureEach { finalizedBy(copyApk) }
+    }
+}
+
 // Reference images live in the repo: `./gradlew recordRoborazziDebug` rewrites
 // them, `./gradlew verifyRoborazziDebug` fails on any visual difference.
 roborazzi {
