@@ -19,12 +19,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gabai.R
-import com.gabai.data.auth.GoogleAuthHelper
-import com.gabai.data.auth.GoogleSignInResult
 import com.gabai.data.local.repository.AuthSessionStore
 import com.gabai.data.remote.api.RetrofitClient
 import com.gabai.data.remote.models.GuestSignInRequest
-import com.gabai.data.remote.models.GoogleSignInRequest
 import com.gabai.presentation.theme.*
 import kotlinx.coroutines.launch
 
@@ -45,10 +42,9 @@ fun WelcomeScreen(
     var nickname by remember { mutableStateOf("") }
     var isStartingGuest by remember { mutableStateOf(false) }
     var guestErrorMessage by remember { mutableStateOf<String?>(null) }
-    var isGoogleSigningIn by remember { mutableStateOf(false) }
-    var googleErrorMessage by remember { mutableStateOf<String?>(null) }
+    val googleSignIn = rememberGoogleSignInState(onSignedIn)
 
-    val isBusy = isStartingGuest || isGoogleSigningIn
+    val isBusy = isStartingGuest || googleSignIn.isSigningIn
     val canContinueAsGuest = nickname.isNotBlank() && !isBusy
 
     fun continueAsGuest() {
@@ -71,31 +67,6 @@ fun WelcomeScreen(
         }
     }
 
-    fun continueWithGoogle() {
-        googleErrorMessage = null
-        isGoogleSigningIn = true
-        coroutineScope.launch {
-            when (val result = GoogleAuthHelper.signIn(context)) {
-                is GoogleSignInResult.Success -> {
-                    try {
-                        val response = RetrofitClient.getApiService(context)
-                            .googleSignIn(GoogleSignInRequest(result.idToken))
-                        AuthSessionStore(context).saveSession(response)
-                        val needsLocation = response.user.province.isNullOrBlank() || response.user.city.isNullOrBlank()
-                        onSignedIn(needsLocation)
-                    } catch (e: Exception) {
-                        googleErrorMessage = "Couldn't sign in with Google. Please try again."
-                    }
-                }
-                is GoogleSignInResult.Cancelled -> Unit
-                is GoogleSignInResult.NotConfigured ->
-                    googleErrorMessage = "Google sign-in isn't set up for this build yet."
-                is GoogleSignInResult.Failure -> googleErrorMessage = result.message
-            }
-            isGoogleSigningIn = false
-        }
-    }
-
     WelcomeContent(
         modifier = modifier,
         nickname = nickname,
@@ -105,10 +76,10 @@ fun WelcomeScreen(
         guestErrorMessage = guestErrorMessage,
         onContinueAsGuest = { continueAsGuest() },
         onLogin = onNavigateToLogin,
-        isGoogleSigningIn = isGoogleSigningIn,
+        isGoogleSigningIn = googleSignIn.isSigningIn,
         isSignInEnabled = !isBusy,
-        googleErrorMessage = googleErrorMessage,
-        onContinueWithGoogle = { continueWithGoogle() }
+        googleErrorMessage = googleSignIn.errorMessage,
+        onContinueWithGoogle = googleSignIn::signIn
     )
 }
 
@@ -224,19 +195,7 @@ private fun WelcomeContent(
                     }
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "or",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Dimens.SpaceS)
-                    )
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                }
+                AuthOrDivider()
 
                 OutlinedButton(
                     onClick = onLogin,
@@ -249,28 +208,12 @@ private fun WelcomeContent(
                     Text("Log in")
                 }
 
-                OutlinedButton(
-                    onClick = onContinueWithGoogle,
+                ContinueWithGoogleButton(
+                    isSigningIn = isGoogleSigningIn,
                     enabled = isSignInEnabled,
-                    shape = PillShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Dimens.ButtonHeight)
-                ) {
-                    if (isGoogleSigningIn) {
-                        CircularProgressIndicator(modifier = Modifier.size(Dimens.SpaceM), strokeWidth = 2.dp)
-                    } else {
-                        Text("Continue with Google")
-                    }
-                }
-
-                if (googleErrorMessage != null) {
-                    Text(
-                        text = googleErrorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                    errorMessage = googleErrorMessage,
+                    onClick = onContinueWithGoogle
+                )
 
                 Text(
                     text = "You'll only need an account if you book a consultation with a doctor.",
