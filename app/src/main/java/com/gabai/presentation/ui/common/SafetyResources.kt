@@ -48,7 +48,7 @@ private val HOTLINES = listOf(
 // ACTION_DIAL, not ACTION_CALL: it opens the phone app with the number already
 // filled in (one tap to place the call) and needs no CALL_PHONE permission,
 // so it can never be blocked by a denied permission in an emergency.
-private fun dialIntent(number: String): Intent =
+fun dialIntent(number: String): Intent =
     Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number.filter { it.isDigit() || it == '+' }))
 
 private const val DISCLAIMER_COPY =
